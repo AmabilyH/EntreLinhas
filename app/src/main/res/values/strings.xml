@@ -78,6 +78,34 @@
     <string name="fechar">Fechar</string>
     <string name="excluir_pedido_titulo">Excluir pedido?</string>
     <string name="excluir_pedido_msg">Os materiais deste pedido voltam para o estoque.</string>
+    <string name="material_dialog_titulo">Novo material</string>
+    <string name="material_nome">Nome</string>
+    <string name="material_nome_dica">Ex.: Botão 25 mm (par)</string>
+    <string name="material_tipo">Tipo de material</string>
+    <string name="material_tipo_novo">Criar novo tipo…</string>
+    <string name="material_tipo_novo_dica">Ex.: material para ímãs</string>
+    <string name="material_unidade">Unidade</string>
+    <string name="material_quantidade">Quantidade</string>
+    <string name="material_avisar_em">Avisar em</string>
+    <string name="material_valor_pago">Valor pago</string>
+    <string name="material_custo_calculado">Custo por unidade: %1$s</string>
+    <string name="material_custo_sem_quantidade">Informe a quantidade para calcular o custo por unidade.</string>
+    <string name="material_link">Link da loja</string>
+    <string name="material_salvar">Salvar material</string>
+    <string name="erro_nome_material">Dê um nome ao material.</string>
+    <string name="erro_nome_tipo">Dê um nome ao tipo.</string>
+    <string-array name="unidades_material">
+        <item>un</item>
+        <item>par</item>
+        <item>m</item>
+        <item>cm</item>
+        <item>g</item>
+        <item>kg</item>
+        <item>ml</item>
+        <item>pacote</item>
+        <item>rolo</item>
+        <item>novelo</item>
+    </string-array>
 
     <!-- Estoque e Busca -->
     <string name="estoque_baixo">Estoque baixo:</string>
