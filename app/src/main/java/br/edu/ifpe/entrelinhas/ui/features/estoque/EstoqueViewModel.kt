@@ -4,9 +4,11 @@ package br.edu.ifpe.entrelinhas.ui.features.estoque
 import android.app.Application
 import androidx.lifecycle.AndroidViewModel
 import androidx.lifecycle.viewModelScope
+import androidx.room.withTransaction
 import br.edu.ifpe.entrelinhas.data.local.AppDatabase
 import br.edu.ifpe.entrelinhas.data.local.entity.Material
 import br.edu.ifpe.entrelinhas.data.local.entity.TipoMaterial
+import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.SharingStarted
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.catch
@@ -21,21 +23,42 @@ class EstoqueViewModel(application: Application) : AndroidViewModel(application)
         .catch { emit(emptyList()) }
         .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), emptyList())
 
-    // TEMPORÁRIO: serve só para ver a lista funcionando.
-    // Apague esta função quando existir o formulário de material.
-    fun criarDadosDeExemplo() {
-        viewModelScope.launch {
-            val tipoId = banco.tipoMaterialDao().inserir(TipoMaterial(nome = "Material para broches"))
+    val tipos: StateFlow<List<TipoMaterial>> = banco.tipoMaterialDao().listar()
+        .catch { emit(emptyList()) }
+        .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), emptyList())
+
+    // true quando alguma operação no banco falhou (a tela mostra a mensagem)
+    private val _erro = MutableStateFlow(false)
+    val erro: StateFlow<Boolean> = _erro
+
+    // Grava o material. Se for um tipo novo, cria o tipo junto, na mesma transação.
+    fun salvarMaterial(dados: NovoMaterialDados) = executar {
+        banco.withTransaction {
+            val tipoId = dados.tipoId
+                ?: banco.tipoMaterialDao().inserir(TipoMaterial(nome = dados.novoTipoNome.orEmpty()))
             banco.materialDao().inserir(
                 Material(
-                    nome = "Botão 25mm (par)",
+                    nome = dados.nome,
                     tipoId = tipoId,
-                    unidade = "un",
-                    quantidade = 20.0,
-                    avisarEm = 20.0,
-                    custoUnidade = 80
+                    unidade = dados.unidade,
+                    quantidade = dados.quantidade,
+                    avisarEm = dados.avisarEm,
+                    custoUnidade = dados.custoUnidade,
+                    linkLoja = dados.linkLoja
                 )
             )
+        }
+    }
+
+    // Toda operação no banco passa por aqui: se falhar, o app não fecha.
+    private fun executar(acao: suspend () -> Unit) {
+        viewModelScope.launch {
+            try {
+                acao()
+                _erro.value = false
+            } catch (e: Exception) {
+                _erro.value = true
+            }
         }
     }
 }
