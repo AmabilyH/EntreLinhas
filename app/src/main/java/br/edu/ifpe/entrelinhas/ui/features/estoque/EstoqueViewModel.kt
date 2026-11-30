@@ -1,4 +1,3 @@
-// FRONTEIRA: (o grupo escreve aqui o que este arquivo faz e até onde vai a responsabilidade dele)
 package br.edu.ifpe.entrelinhas.ui.features.estoque
 
 import android.app.Application

@@ -1,4 +1,3 @@
-// FRONTEIRA: a ser escrito pelo grupo
 package br.edu.ifpe.entrelinhas.ui.features.estoque
 
 import androidx.compose.foundation.layout.Arrangement
