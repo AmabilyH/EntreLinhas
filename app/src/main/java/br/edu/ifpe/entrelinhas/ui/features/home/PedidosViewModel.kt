@@ -19,12 +19,17 @@ import kotlinx.coroutines.flow.stateIn
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.asStateFlow
+import br.edu.ifpe.entrelinhas.data.local.entity.ItemPedido
+
+// Pedido que está esperando a confirmação da usuária porque falta material no estoque.
+data class PedidoPendente(
+    val dados: NovoPedidoDados,
+    val materiaisEmFalta: List<String>
+)
 
 class PedidosViewModel(application: Application) : AndroidViewModel(application) {
 
     private val banco = AppDatabase.getInstance(application)
-    private val _erro = MutableStateFlow(false)
-    val erro = _erro.asStateFlow()
 
     // Se a leitura do banco falhar, a tela mostra a lista vazia em vez de fechar o app
     val pedidos: StateFlow<List<PedidoComItens>> = banco.pedidoDao().listarComItens()
@@ -51,29 +56,88 @@ class PedidosViewModel(application: Application) : AndroidViewModel(application)
         .catch { emit(emptyList()) }
         .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), emptyList())
 
-    // Grava cliente (se for para salvar), pedido e itens juntos:
-    // se algo falhar no meio, nada fica gravado pela metade.
-    fun salvarPedido(dados: NovoPedidoDados) {
-        viewModelScope.launch {
-            banco.withTransaction {
-                val clienteId: Long? = dados.clienteId
-                    ?: (if (dados.salvarCliente) {
-                        banco.clienteDao().inserir(Cliente(nome = dados.nome, telefone = dados.telefone))
-                    } else {
-                        null
-                    })
+    // Preenchido quando falta material: a tela mostra a pergunta "Salvar mesmo assim?"
+    private val _pendente = MutableStateFlow<PedidoPendente?>(null)
+    val pendente: StateFlow<PedidoPendente?> = _pendente
 
-                val total = dados.itens.sumOf { it.quantidade * it.precoUnitario }
-                val pedidoId = banco.pedidoDao().inserir(
-                    Pedido(
-                        clienteId = clienteId,
-                        nomeCliente = dados.nome,
-                        data = dados.dataMillis,
-                        observacao = dados.observacao,
-                        total = total
+    // true quando salvar falhou (a tela mostra a mensagem)
+    private val _erro = MutableStateFlow(false)
+    val erro: StateFlow<Boolean> = _erro
+
+    fun cancelarPendente() {
+        _pendente.value = null
+    }
+
+    fun confirmarPendente() {
+        val pedido = _pendente.value ?: return
+        _pendente.value = null
+        salvarPedido(pedido.dados, confirmouFalta = true)
+    }
+
+    // Quanto de cada material o pedido gasta: id do material -> quantidade total.
+    // Itens sem produto (preço combinado) não gastam estoque.
+    private suspend fun gastoDeMateriais(itens: List<ItemPedido>): Map<Long, Double> {
+        val total = mutableMapOf<Long, Double>()
+        itens.forEach { item ->
+            val produtoId = item.produtoId ?: return@forEach
+            banco.produtoMaterialDao().buscarPorProduto(produtoId).forEach { uso ->
+                total[uso.materialId] =
+                    (total[uso.materialId] ?: 0.0) + item.quantidade * uso.quantidadePorUnidade
+            }
+        }
+        return total
+    }
+
+    // Grava cliente (se for para salvar), pedido e itens juntos e desconta o estoque (RF10).
+    // Se faltar material, pede confirmação antes. Se algo falhar no meio, nada fica pela metade.
+    fun salvarPedido(dados: NovoPedidoDados, confirmouFalta: Boolean = false) {
+        viewModelScope.launch {
+            try {
+                val gasto = gastoDeMateriais(dados.itens)
+
+                if (!confirmouFalta) {
+                    val emFalta = gasto.mapNotNull { (materialId, preciso) ->
+                        val material = banco.materialDao().buscarPorId(materialId)
+                        if (material != null && material.quantidade < preciso) material.nome else null
+                    }
+                    if (emFalta.isNotEmpty()) {
+                        _pendente.value = PedidoPendente(dados, emFalta)
+                        return@launch
+                    }
+                }
+
+                banco.withTransaction {
+                    val clienteId: Long? = dados.clienteId
+                        ?: (if (dados.salvarCliente) {
+                            banco.clienteDao().inserir(Cliente(nome = dados.nome, telefone = dados.telefone))
+                        } else {
+                            null
+                        })
+
+                    val total = dados.itens.sumOf { it.quantidade * it.precoUnitario }
+                    val pedidoId = banco.pedidoDao().inserir(
+                        Pedido(
+                            clienteId = clienteId,
+                            nomeCliente = dados.nome,
+                            data = dados.dataMillis,
+                            observacao = dados.observacao,
+                            total = total
+                        )
                     )
-                )
-                banco.itemPedidoDao().inserirTodos(dados.itens.map { it.copy(pedidoId = pedidoId) })
+                    banco.itemPedidoDao().inserirTodos(dados.itens.map { it.copy(pedidoId = pedidoId) })
+
+                    // Desconta do estoque; nunca fica abaixo de zero.
+                    gasto.forEach { (materialId, preciso) ->
+                        val material = banco.materialDao().buscarPorId(materialId) ?: return@forEach
+                        banco.materialDao().atualizarQuantidade(
+                            materialId,
+                            maxOf(0.0, material.quantidade - preciso)
+                        )
+                    }
+                }
+                _erro.value = false
+            } catch (e: Exception) {
+                _erro.value = true
             }
         }
     }
@@ -96,4 +160,5 @@ class PedidosViewModel(application: Application) : AndroidViewModel(application)
     fun alternarEntregue(pedido: Pedido) = executar {
         banco.pedidoDao().atualizar(pedido.copy(entregue = !pedido.entregue))
     }
+
 }
