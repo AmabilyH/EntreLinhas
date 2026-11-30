@@ -86,10 +86,14 @@ fun TelaPedidos(
     val produtos by viewModel.produtos.collectAsState()
     val categorias by viewModel.categorias.collectAsState()
     val clientes by viewModel.clientes.collectAsState()
+
     val pendente by viewModel.pendente.collectAsState()
     val erro by viewModel.erro.collectAsState()
 
     var mostrarNovoPedido by remember { mutableStateOf(false) }
+    var paraExcluir by remember { mutableStateOf<PedidoComItens?>(null) }
+    val pendente by viewModel.pendente.collectAsState()
+    val erro by viewModel.erro.collectAsState()
 
     TelaComBarra(
         rotaAtual = NavTarget.Home.route,
@@ -140,12 +144,9 @@ fun TelaPedidos(
                 items(pedidos, key = { it.pedido.id }) { item ->
                     CartaoPedido(
                         item = item,
-                        onAlternarPago = {
-                            viewModel.alternarPago(item.pedido)},
-                        onAlternarEntregue = {
-                            viewModel.alternarEntregue(item.pedido) }
-
-
+                        onAlternarPago = { viewModel.alternarPago(item.pedido) },
+                        onAlternarEntregue = { viewModel.alternarEntregue(item.pedido) },
+                        onExcluir = { paraExcluir = item }
                     )
                 }
             }
@@ -187,6 +188,26 @@ fun TelaPedidos(
                 }
             )
         }
+
+        paraExcluir?.let { alvo ->
+            AlertDialog(
+                onDismissRequest = { paraExcluir = null },
+                title = { Text(stringResource(R.string.excluir_pedido_titulo)) },
+                text = { Text(stringResource(R.string.excluir_pedido_msg)) },
+                confirmButton = {
+                    TextButton(onClick = {
+                        viewModel.excluirPedido(alvo)
+                        paraExcluir = null
+                    }) { Text(stringResource(R.string.excluir)) }
+                },
+                dismissButton = {
+                    TextButton(onClick = { paraExcluir = null }) {
+                        Text(stringResource(R.string.cancelar))
+                    }
+                }
+            )
+        }
+
     }
 }
 
