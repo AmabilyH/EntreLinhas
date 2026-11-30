@@ -86,6 +86,10 @@ fun TelaPedidos(
     val produtos by viewModel.produtos.collectAsState()
     val categorias by viewModel.categorias.collectAsState()
     val clientes by viewModel.clientes.collectAsState()
+
+    val pendente by viewModel.pendente.collectAsState()
+    val erro by viewModel.erro.collectAsState()
+
     var mostrarNovoPedido by remember { mutableStateOf(false) }
     var paraExcluir by remember { mutableStateOf<PedidoComItens?>(null) }
     val pendente by viewModel.pendente.collectAsState()
@@ -108,6 +112,7 @@ fun TelaPedidos(
             verticalArrangement = Arrangement.spacedBy(14.dp)
         ) {
             item { Cabecalho(abertos = abertos) }
+
 
             if (erro) {
                 item {
@@ -202,6 +207,7 @@ fun TelaPedidos(
                 }
             )
         }
+
     }
 }
 
