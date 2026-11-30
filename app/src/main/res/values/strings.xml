@@ -74,9 +74,13 @@
     <string name="categoria_salvar">Salvar categoria</string>
     <string name="remover">Remover</string>
     <string name="fechar">Fechar</string>
+    <string name="excluir_pedido_titulo">Excluir pedido?</string>
+    <string name="excluir_pedido_msg">Os materiais deste pedido voltam para o estoque.</string>
 
     <!-- Estoque e Busca -->
     <string name="estoque_baixo">Estoque baixo:</string>
+    <string name="estoque_insuficiente_msg">Estoque insuficiente para o pedido!:</string>
+    <string name="salvar_mesmo_assim">Salvar mesmo assim?</string>
     <string name="busca_dica">Pesquisar por nome ou data...</string>
 
     <!-- Lista de Pedidos -->

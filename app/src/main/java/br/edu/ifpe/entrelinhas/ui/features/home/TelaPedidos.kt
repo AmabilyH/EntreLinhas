@@ -71,6 +71,8 @@ import br.edu.ifpe.entrelinhas.ui.util.formatarReais
 import java.text.SimpleDateFormat
 import java.util.Date
 import java.util.Locale
+import androidx.compose.material3.AlertDialog
+import androidx.compose.material3.TextButton
 
 // Tela principal (aba Pedidos).
 @Composable
@@ -84,8 +86,10 @@ fun TelaPedidos(
     val produtos by viewModel.produtos.collectAsState()
     val categorias by viewModel.categorias.collectAsState()
     val clientes by viewModel.clientes.collectAsState()
-
     var mostrarNovoPedido by remember { mutableStateOf(false) }
+    var paraExcluir by remember { mutableStateOf<PedidoComItens?>(null) }
+    val pendente by viewModel.pendente.collectAsState()
+    val erro by viewModel.erro.collectAsState()
 
     TelaComBarra(
         rotaAtual = NavTarget.Home.route,
@@ -104,6 +108,16 @@ fun TelaPedidos(
             verticalArrangement = Arrangement.spacedBy(14.dp)
         ) {
             item { Cabecalho(abertos = abertos) }
+
+            if (erro) {
+                item {
+                    Text(
+                        text = stringResource(R.string.erro_salvar),
+                        color = NegativoTexto,
+                        fontSize = 14.sp
+                    )
+                }
+            }
 
             // Valores provisórios em zero. A ligação ao banco é o RF12 (faturamento).
             item { CartaoFaturamento(ganho = 0L, gasto = 0L) }
@@ -125,12 +139,9 @@ fun TelaPedidos(
                 items(pedidos, key = { it.pedido.id }) { item ->
                     CartaoPedido(
                         item = item,
-                        onAlternarPago = {
-                            viewModel.alternarPago(item.pedido)},
-                        onAlternarEntregue = {
-                            viewModel.alternarEntregue(item.pedido) }
-
-
+                        onAlternarPago = { viewModel.alternarPago(item.pedido) },
+                        onAlternarEntregue = { viewModel.alternarEntregue(item.pedido) },
+                        onExcluir = { paraExcluir = item }
                     )
                 }
             }
@@ -145,6 +156,49 @@ fun TelaPedidos(
                 onSalvar = { dados ->
                     viewModel.salvarPedido(dados)
                     mostrarNovoPedido = false
+                }
+            )
+        }
+
+        pendente?.let { aguardando ->
+            AlertDialog(
+                onDismissRequest = { viewModel.cancelarPendente() },
+                text = {
+                    Text(
+                        stringResource(
+                            R.string.estoque_insuficiente_msg,
+                            aguardando.materiaisEmFalta.joinToString(", ")
+                        )
+                    )
+                },
+                confirmButton = {
+                    TextButton(onClick = { viewModel.confirmarPendente() }) {
+                        Text(stringResource(R.string.salvar_mesmo_assim))
+                    }
+                },
+                dismissButton = {
+                    TextButton(onClick = { viewModel.cancelarPendente() }) {
+                        Text(stringResource(R.string.cancelar))
+                    }
+                }
+            )
+        }
+
+        paraExcluir?.let { alvo ->
+            AlertDialog(
+                onDismissRequest = { paraExcluir = null },
+                title = { Text(stringResource(R.string.excluir_pedido_titulo)) },
+                text = { Text(stringResource(R.string.excluir_pedido_msg)) },
+                confirmButton = {
+                    TextButton(onClick = {
+                        viewModel.excluirPedido(alvo)
+                        paraExcluir = null
+                    }) { Text(stringResource(R.string.excluir)) }
+                },
+                dismissButton = {
+                    TextButton(onClick = { paraExcluir = null }) {
+                        Text(stringResource(R.string.cancelar))
+                    }
                 }
             )
         }
