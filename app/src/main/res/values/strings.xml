@@ -108,6 +108,10 @@
     </string-array>
 
     <!-- Estoque e Busca -->
+    <string name="estoque_busca">Buscar material ou tipo…</string>
+    <string name="estoque_sem_resultado">Nenhum material encontrado.</string>
+    <string name="estoque_detalhe">avisar em %1$s · %2$s por %3$s</string>
+    <string name="comprar_mais">Comprar mais</string>
     <string name="estoque_baixo">Estoque baixo:</string>
     <string name="busca_dica">Pesquisar por nome ou data...</string>
 
