@@ -13,6 +13,8 @@ import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontWeight
@@ -30,6 +32,8 @@ import br.edu.ifpe.entrelinhas.ui.navigation.irParaAba
 import br.edu.ifpe.entrelinhas.ui.theme.TextoEscuro
 import br.edu.ifpe.entrelinhas.ui.theme.TextoSecundario
 import br.edu.ifpe.entrelinhas.ui.util.formatarQuantidade
+import androidx.compose.runtime.setValue
+
 
 // Aba Estoque: lista os materiais guardados no banco.
 @Composable
@@ -38,7 +42,8 @@ fun TelaEstoque(
     viewModel: EstoqueViewModel = viewModel()
 ) {
     val materiais by viewModel.materiais.collectAsState()
-
+    val tipos by viewModel.tipos.collectAsState()
+    var mostrarNovo by remember { mutableStateOf(false) }
     TelaComBarra(
         rotaAtual = NavTarget.Estoque.route,
         onNavegar = { rota -> navController.irParaAba(rota) }
@@ -59,8 +64,7 @@ fun TelaEstoque(
                 TituloComBotao(
                     titulo = stringResource(R.string.aba_estoque),
                     botao = stringResource(R.string.novo_material),
-                    // TEMPORÁRIO: cria um material de exemplo a cada toque
-                    onClick = { viewModel.criarDadosDeExemplo() }
+                    onClick = { mostrarNovo = true }
                 )
             }
 
@@ -99,6 +103,13 @@ fun TelaEstoque(
                     }
                 }
             }
+        }
+        if (mostrarNovo) {
+            NovoMaterialSheet(
+                tipos = tipos,
+                onFechar = { mostrarNovo = false },
+                onSalvar = { dados -> viewModel.salvarMaterial(dados) }
+            )
         }
     }
 }
