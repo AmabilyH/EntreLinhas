@@ -1,4 +1,3 @@
-
 package br.edu.ifpe.entrelinhas.ui.features.home
 
 import android.app.Application
