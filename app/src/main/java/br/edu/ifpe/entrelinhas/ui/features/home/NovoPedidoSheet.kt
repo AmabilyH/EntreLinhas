@@ -111,14 +111,15 @@ fun NovoPedidoSheet(
     var produto by remember { mutableStateOf<Produto?>(null) }
     var quantidade by remember { mutableStateOf("1") }
     var preco by remember { mutableStateOf("") }
+    var descricao by remember { mutableStateOf("") }
 
     // Pedido
     var itens by remember { mutableStateOf(listOf<ItemPedido>()) }
     var observacao by remember { mutableStateOf("") }
 
-    // Só aparecem as categorias que já têm produto cadastrado
-    val categoriasComProduto = remember(produtos, categorias) {
-        categorias.filter { c -> produtos.any { it.categoriaId == c.id } }
+    // Aparecem as categorias que têm produto e as de preço combinado (essas não precisam de produto)
+    val categoriasDisponiveis = remember(produtos, categorias) {
+        categorias.filter { c -> c.precoCombinado || produtos.any { it.categoriaId == c.id } }
     }
     val produtosDaCategoria = remember(produtos, categoria) {
         produtos.filter { it.categoriaId == categoria?.id }
@@ -243,7 +244,7 @@ fun NovoPedidoSheet(
                 ) {
                     Rotulo("Itens")
 
-                    if (produtos.isEmpty()) {
+                    if (categoriasDisponiveis.isEmpty()) {
                         Text(
                             text = "Cadastre um produto na aba Produtos para poder montar o pedido.",
                             fontSize = 14.sp,
@@ -251,35 +252,45 @@ fun NovoPedidoSheet(
                         )
                     }
 
-                    // Passo 1: categoria
+                    // Passo 1: categoria (inclui as de preço combinado, que não têm produto)
                     Seletor(
                         escolhido = categoria?.nome,
                         dica = "Categoria",
-                        opcoes = categoriasComProduto.map { it.nome },
-                        habilitado = categoriasComProduto.isNotEmpty(),
+                        opcoes = categoriasDisponiveis.map { it.nome },
+                        habilitado = categoriasDisponiveis.isNotEmpty(),
                         onEscolher = { indice ->
-                            categoria = categoriasComProduto[indice]
+                            categoria = categoriasDisponiveis[indice]
                             produto = null
+                            descricao = ""
                             preco = ""
                         }
                     )
 
-                    // Passo 2: produto (só aparece depois de escolher a categoria)
-                    if (categoria != null) {
+                    val combinado = categoria?.precoCombinado == true
+
+                    // Passo 2: produto (só depois da categoria, e só em categoria de preço fixo)
+                    if (categoria != null && !combinado) {
                         Seletor(
                             escolhido = produto?.nome,
                             dica = "Produto",
                             opcoes = produtosDaCategoria.map { it.nome },
-                            onEscolher = { indice ->
-                                val escolhido = produtosDaCategoria[indice]
-                                produto = escolhido
-                                preco = centavosParaTexto(escolhido.preco)
-                            }
+                            onEscolher = { indice -> produto = produtosDaCategoria[indice] }
                         )
                     }
 
-                    // Passo 3: quantidade, preço e botão (só aparecem depois de escolher o produto)
-                    if (produto != null) {
+                    // Preço combinado: ela descreve o pedido e digita o valor acordado
+                    if (combinado) {
+                        Bloco("Descrição") {
+                            Campo(
+                                valor = descricao,
+                                onMudou = { descricao = it },
+                                dica = "Ex.: Caderno personalizado"
+                            )
+                        }
+                    }
+
+                    // Passo 3: quantidade, preço e botão
+                    if (combinado || produto != null) {
                         Row(horizontalArrangement = Arrangement.spacedBy(12.dp)) {
                             Bloco("Quantidade", Modifier.weight(1f)) {
                                 Campo(
@@ -289,36 +300,69 @@ fun NovoPedidoSheet(
                                     teclado = KeyboardType.Number
                                 )
                             }
-                            Bloco("Preço do produto", Modifier.weight(1f)) {
-                                Campo(
-                                    valor = preco,
-                                    onMudou = { preco = it },
-                                    dica = "R$ 0,00",
-                                    teclado = KeyboardType.Decimal
-                                )
+                            if (combinado) {
+                                Bloco("Valor combinado", Modifier.weight(1f)) {
+                                    Campo(
+                                        valor = preco,
+                                        onMudou = { preco = it },
+                                        dica = "R$ 0,00",
+                                        teclado = KeyboardType.Decimal
+                                    )
+                                }
+                            } else {
+                                // Preço fixo do produto: só aparece, não dá para editar
+                                Bloco("Preço do produto", Modifier.weight(1f)) {
+                                    Text(
+                                        text = formatarReais(produto?.preco ?: 0L),
+                                        fontWeight = FontWeight.SemiBold,
+                                        color = TextoEscuro,
+                                        modifier = Modifier
+                                            .fillMaxWidth()
+                                            .clip(FormaCampo)
+                                            .background(FundoCampo.copy(alpha = 0.5f))
+                                            .padding(16.dp)
+                                    )
+                                }
                             }
                         }
 
                         BotaoPrincipal(
                             texto = "Adicionar item",
                             comMais = true,
+                            habilitado = !combinado || descricao.isNotBlank(),
                             onClick = {
-                                val escolhido = produto
                                 val qtd = quantidade.toIntOrNull()
-                                val centavos = reaisParaCentavos(preco)
-                                if (escolhido != null && qtd != null && qtd > 0 && centavos != null) {
-                                    // descricao e precoUnitario são copiados de propósito: se o preço
-                                    // do produto mudar depois, este pedido continua com o valor da época
-                                    itens = itens + ItemPedido(
-                                        pedidoId = 0,
-                                        produtoId = escolhido.id,
-                                        descricao = escolhido.nome,
-                                        quantidade = qtd,
-                                        precoUnitario = centavos
-                                    )
-                                    produto = null
-                                    preco = ""
-                                    quantidade = "1"
+                                if (qtd != null && qtd > 0) {
+                                    if (combinado) {
+                                        val centavos = reaisParaCentavos(preco)
+                                        if (descricao.isNotBlank() && centavos != null && centavos > 0) {
+                                            itens = itens + ItemPedido(
+                                                pedidoId = 0,
+                                                produtoId = null,
+                                                descricao = descricao.trim(),
+                                                quantidade = qtd,
+                                                precoUnitario = centavos
+                                            )
+                                            descricao = ""
+                                            preco = ""
+                                            quantidade = "1"
+                                        }
+                                    } else {
+                                        val escolhido = produto
+                                        if (escolhido != null) {
+                                            // descricao e precoUnitario são copiados de propósito: se o preço
+                                            // do produto mudar depois, este pedido continua com o valor da época
+                                            itens = itens + ItemPedido(
+                                                pedidoId = 0,
+                                                produtoId = escolhido.id,
+                                                descricao = escolhido.nome,
+                                                quantidade = qtd,
+                                                precoUnitario = escolhido.preco
+                                            )
+                                            produto = null
+                                            quantidade = "1"
+                                        }
+                                    }
                                 }
                             }
                         )
