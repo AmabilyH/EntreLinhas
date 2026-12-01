@@ -251,76 +251,78 @@ fun NovoPedidoSheet(
                         )
                     }
 
-                    Row(horizontalArrangement = Arrangement.spacedBy(12.dp)) {
-                        Seletor(
-                            escolhido = categoria?.nome,
-                            dica = "Categoria",
-                            opcoes = categoriasComProduto.map { it.nome },
-                            habilitado = categoriasComProduto.isNotEmpty(),
-                            modifier = Modifier.weight(1f),
-                            onEscolher = { indice ->
-                                categoria = categoriasComProduto[indice]
-                                produto = null
-                                preco = ""
-                            }
-                        )
+                    // Passo 1: categoria
+                    Seletor(
+                        escolhido = categoria?.nome,
+                        dica = "Categoria",
+                        opcoes = categoriasComProduto.map { it.nome },
+                        habilitado = categoriasComProduto.isNotEmpty(),
+                        onEscolher = { indice ->
+                            categoria = categoriasComProduto[indice]
+                            produto = null
+                            preco = ""
+                        }
+                    )
+
+                    // Passo 2: produto (só aparece depois de escolher a categoria)
+                    if (categoria != null) {
                         Seletor(
                             escolhido = produto?.nome,
                             dica = "Produto",
                             opcoes = produtosDaCategoria.map { it.nome },
-                            habilitado = categoria != null,
-                            modifier = Modifier.weight(1f),
                             onEscolher = { indice ->
                                 val escolhido = produtosDaCategoria[indice]
                                 produto = escolhido
-                                preco = centavosParaTexto(escolhido.preco) // pode ser ajustado
+                                preco = centavosParaTexto(escolhido.preco)
                             }
                         )
                     }
 
-                    Row(horizontalArrangement = Arrangement.spacedBy(12.dp)) {
-                        Bloco("Quantidade", Modifier.weight(1f)) {
-                            Campo(
-                                valor = quantidade,
-                                onMudou = { quantidade = it.filter(Char::isDigit) },
-                                dica = "1",
-                                teclado = KeyboardType.Number
-                            )
-                        }
-                        Bloco("Preço do produto", Modifier.weight(1f)) {
-                            Campo(
-                                valor = preco,
-                                onMudou = { preco = it },
-                                dica = "R$ 0,00",
-                                teclado = KeyboardType.Decimal
-                            )
-                        }
-                    }
-
-                    BotaoPrincipal(
-                        texto = "Adicionar item",
-                        comMais = true,
-                        habilitado = produto != null,
-                        onClick = {
-                            val escolhido = produto
-                            val qtd = quantidade.toIntOrNull()
-                            val centavos = reaisParaCentavos(preco)
-                            if (escolhido != null && qtd != null && qtd > 0 && centavos != null) {
-                                // descricao e precoUnitario são copiados de propósito: se o preço
-                                // do produto mudar depois, este pedido continua com o valor da época
-                                itens = itens + ItemPedido(
-                                    pedidoId = 0,
-                                    produtoId = escolhido.id,
-                                    descricao = escolhido.nome,
-                                    quantidade = qtd,
-                                    precoUnitario = centavos
+                    // Passo 3: quantidade, preço e botão (só aparecem depois de escolher o produto)
+                    if (produto != null) {
+                        Row(horizontalArrangement = Arrangement.spacedBy(12.dp)) {
+                            Bloco("Quantidade", Modifier.weight(1f)) {
+                                Campo(
+                                    valor = quantidade,
+                                    onMudou = { quantidade = it.filter(Char::isDigit) },
+                                    dica = "1",
+                                    teclado = KeyboardType.Number
                                 )
-                                produto = null
-                                preco = ""
-                                quantidade = "1"
+                            }
+                            Bloco("Preço do produto", Modifier.weight(1f)) {
+                                Campo(
+                                    valor = preco,
+                                    onMudou = { preco = it },
+                                    dica = "R$ 0,00",
+                                    teclado = KeyboardType.Decimal
+                                )
                             }
                         }
-                    )
+
+                        BotaoPrincipal(
+                            texto = "Adicionar item",
+                            comMais = true,
+                            onClick = {
+                                val escolhido = produto
+                                val qtd = quantidade.toIntOrNull()
+                                val centavos = reaisParaCentavos(preco)
+                                if (escolhido != null && qtd != null && qtd > 0 && centavos != null) {
+                                    // descricao e precoUnitario são copiados de propósito: se o preço
+                                    // do produto mudar depois, este pedido continua com o valor da época
+                                    itens = itens + ItemPedido(
+                                        pedidoId = 0,
+                                        produtoId = escolhido.id,
+                                        descricao = escolhido.nome,
+                                        quantidade = qtd,
+                                        precoUnitario = centavos
+                                    )
+                                    produto = null
+                                    preco = ""
+                                    quantidade = "1"
+                                }
+                            }
+                        )
+                    }
                 }
 
                 // Itens já adicionados
