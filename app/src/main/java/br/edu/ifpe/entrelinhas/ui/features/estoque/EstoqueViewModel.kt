@@ -5,6 +5,7 @@ import androidx.lifecycle.AndroidViewModel
 import androidx.lifecycle.viewModelScope
 import androidx.room.withTransaction
 import br.edu.ifpe.entrelinhas.data.local.AppDatabase
+import br.edu.ifpe.entrelinhas.data.local.entity.CompraMaterial
 import br.edu.ifpe.entrelinhas.data.local.entity.Material
 import br.edu.ifpe.entrelinhas.data.local.entity.TipoMaterial
 import kotlinx.coroutines.flow.MutableStateFlow
@@ -13,6 +14,7 @@ import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.catch
 import kotlinx.coroutines.flow.stateIn
 import kotlinx.coroutines.launch
+import kotlin.math.roundToLong
 
 class EstoqueViewModel(application: Application) : AndroidViewModel(application) {
 
@@ -44,6 +46,26 @@ class EstoqueViewModel(application: Application) : AndroidViewModel(application)
                     avisarEm = dados.avisarEm,
                     custoUnidade = dados.custoUnidade,
                     linkLoja = dados.linkLoja
+                )
+            )
+        }
+    }
+
+    fun registrarCompra(materialId: Long, quantidade: Double, valorPago: Long) = executar {
+        banco.withTransaction {
+            val material = banco.materialDao().buscarPorId(materialId) ?: return@withTransaction
+            banco.compraMaterialDao().inserir(
+                CompraMaterial(
+                    materialId = materialId,
+                    quantidade = quantidade,
+                    valorPago = valorPago,
+                    data = System.currentTimeMillis()
+                )
+            )
+            banco.materialDao().atualizar(
+                material.copy(
+                    quantidade = material.quantidade + quantidade,
+                    custoUnidade = (valorPago / quantidade).roundToLong()
                 )
             )
         }

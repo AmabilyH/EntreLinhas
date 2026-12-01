@@ -114,6 +114,11 @@
     <string name="comprar_mais">Comprar mais</string>
     <string name="estoque_baixo">Estoque baixo:</string>
     <string name="busca_dica">Pesquisar por nome ou data...</string>
+    <string name="compra_titulo">Nova compra · %1$s</string>
+    <string name="compra_quantidade">Quantidade comprada</string>
+    <string name="compra_salvar">Adicionar ao estoque</string>
+    <string name="estoque_nova_compra">nova compra</string>
+    <string name="estoque_onde_comprar">onde comprar</string>
 
     <!-- Lista de Pedidos -->
     <string name="pedidos_titulo">Pedidos</string>
@@ -133,4 +138,5 @@
     <string name="aba_estoque">Estoque</string>
     <string name="aba_produtos">Produtos</string>
     <string name="em_construcao">Em construção</string>
+
 </resources>
