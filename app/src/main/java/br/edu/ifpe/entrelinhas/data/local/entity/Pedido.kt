@@ -22,5 +22,14 @@ data class Pedido(
 
     val entregue: Boolean = false,
 
-    val total: Long
+    val total: Long,
+
+    // Quando ficou pago e entregue (começa a contar os 5 dias). null = ainda não concluído.
+    val concluidoEm: Long? = null,
+
+    // true = saiu da lista depois de concluído; continua valendo para o faturamento.
+    val arquivado: Boolean = false,
+
+    // Dia em que o app deve lembrar de cobrar (pedido entregue e não pago). null = sem lembrete.
+    val lembrarEm: Long? = null
 )
