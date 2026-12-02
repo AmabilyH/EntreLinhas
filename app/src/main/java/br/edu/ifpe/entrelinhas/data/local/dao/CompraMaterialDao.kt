@@ -28,4 +28,8 @@ interface CompraMaterialDao {
 
     @Query("SELECT * FROM CompraMaterial WHERE materialId = :materialId ORDER BY data DESC")
     fun listarPorMaterial(materialId: Long): Flow<List<CompraMaterial>>
+
+    // Gasto = soma do que foi pago em compras de material entre duas datas.
+    @Query("SELECT COALESCE(SUM(valorPago), 0) FROM CompraMaterial WHERE data >= :inicio AND data < :fim")
+    fun gastoEntre(inicio: Long, fim: Long): Flow<Long>
 }
