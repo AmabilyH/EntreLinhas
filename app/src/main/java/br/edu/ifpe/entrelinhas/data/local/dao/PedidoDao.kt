@@ -50,4 +50,8 @@ interface PedidoDao {
             "AND lembrarEm IS NOT NULL AND lembrarEm <= :agora ORDER BY lembrarEm ASC"
     )
     fun listarCobrancasVencidas(agora: Long): Flow<List<Pedido>>
+
+    // Ganho = soma dos pedidos pagos entre duas datas. Pedidos arquivados continuam contando.
+    @Query("SELECT COALESCE(SUM(total), 0) FROM Pedido WHERE pago = 1 AND data >= :inicio AND data < :fim")
+    fun ganhoEntre(inicio: Long, fim: Long): Flow<Long>
 }
