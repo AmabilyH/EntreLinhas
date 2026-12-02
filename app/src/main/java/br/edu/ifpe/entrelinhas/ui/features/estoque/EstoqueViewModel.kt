@@ -51,9 +51,13 @@ class EstoqueViewModel(application: Application) : AndroidViewModel(application)
         }
     }
 
+    // Registra uma compra: soma ao estoque, atualiza o custo por unidade e guarda o gasto.
+    // valorPago é o total pago, em centavos.
     fun registrarCompra(materialId: Long, quantidade: Double, valorPago: Long) = executar {
         banco.withTransaction {
-            val material = banco.materialDao().buscarPorId(materialId) ?: return@withTransaction
+            val atual = banco.materialDao().buscarPorId(materialId) ?: return@withTransaction
+            val custo = if (quantidade > 0) (valorPago / quantidade).roundToLong() else atual.custoUnidade
+
             banco.compraMaterialDao().inserir(
                 CompraMaterial(
                     materialId = materialId,
@@ -63,10 +67,7 @@ class EstoqueViewModel(application: Application) : AndroidViewModel(application)
                 )
             )
             banco.materialDao().atualizar(
-                material.copy(
-                    quantidade = material.quantidade + quantidade,
-                    custoUnidade = (valorPago / quantidade).roundToLong()
-                )
+                atual.copy(quantidade = atual.quantidade + quantidade, custoUnidade = custo)
             )
         }
     }
