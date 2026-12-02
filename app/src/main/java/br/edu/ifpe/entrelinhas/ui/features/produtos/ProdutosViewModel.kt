@@ -25,23 +25,20 @@ class ProdutosViewModel(application: Application) : AndroidViewModel(application
         .catch { emit(emptyList()) }
         .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), emptyList())
 
-    // Categorias para escolher no cadastro do produto e para mostrar o nome na lista
     val categorias: StateFlow<List<Categoria>> = banco.categoriaDao().listar()
         .catch { emit(emptyList()) }
         .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), emptyList())
 
-    // Materiais do estoque para escolher no cadastro do produto
     val materiais: StateFlow<List<Material>> = banco.materialDao().listar()
         .catch { emit(emptyList()) }
         .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), emptyList())
 
-    // Materiais usados por cada produto, agrupados pelo id do produto
     val materiaisPorProduto: StateFlow<Map<Long, List<ProdutoMaterial>>> =
         banco.produtoMaterialDao().listarTodos()
             .map { vinculos -> vinculos.groupBy { it.produtoId } }
             .catch { emit(emptyMap()) }
             .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), emptyMap())
-    // true quando alguma operação no banco falhou (a tela mostra a mensagem)
+
     private val _erro = MutableStateFlow(false)
     val erro: StateFlow<Boolean> = _erro
 
@@ -49,8 +46,6 @@ class ProdutosViewModel(application: Application) : AndroidViewModel(application
         _erro.value = false
     }
 
-    // preco em centavos. Os materiais chegam com produtoId = 0; aqui entra o id certo.
-    // Produto e materiais são gravados juntos: se algo falhar, nada fica pela metade.
     fun salvar(nome: String, categoriaId: Long, preco: Long, materiais: List<ProdutoMaterial>) = executar {
         banco.withTransaction {
             val produtoId = banco.produtoDao().inserir(
@@ -60,7 +55,14 @@ class ProdutosViewModel(application: Application) : AndroidViewModel(application
         }
     }
 
-    // Toda operação no banco passa por aqui: se falhar, o app não fecha.
+    fun salvarCategoria(nome: String, precoCombinado: Boolean) = executar {
+        banco.categoriaDao().inserir(Categoria(nome = nome, precoCombinado = precoCombinado))
+    }
+
+    fun excluirProduto(produto: Produto) = executar {
+        banco.produtoDao().excluir(produto)
+    }
+
     private fun executar(acao: suspend () -> Unit) {
         viewModelScope.launch {
             try {

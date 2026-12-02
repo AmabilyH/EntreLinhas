@@ -5,7 +5,7 @@
     <string name="saudacao_abertura">Olá Suuh!</string>
     <string name="icone_descricao">Ícone do EntreLinhas</string>
 
-    <!-- Frases da Tela de Abertura (Splash Screen) -->
+    <!-- Frases da Tela de Abertura -->
     <string-array name="frases_abertura">
         <item>Cada ponto conta uma história.</item>
         <item>Feito à mão, feito com carinho.</item>
@@ -19,41 +19,89 @@
         <item>Bora transformar linhas em histórias!</item>
     </string-array>
 
-    <!-- Categorias -->
-    <string name="categorias_titulo">Categorias</string>
-    <string name="categorias_vazio">Nenhuma categoria cadastrada ainda.</string>
-    <string name="botao_categoria">Categoria</string>
-    <string name="ver_categorias">Categorias</string>
-    <string name="nova_categoria">Nova categoria</string>
-    <string name="editar_categoria">Editar categoria</string>
-    <string name="categoria_nome">Nome</string>
-    <string name="categoria_preco_combinado">Preço combinado (digitado no pedido)</string>
-    <string name="erro_nome_categoria">Dê um nome à categoria.</string>
-    <string name="erro_salvar">Não foi possível salvar. Tente novamente.</string>
-    <string name="excluir_categoria_titulo">Excluir categoria?</string>
-    <string name="excluir_categoria_msg">Tem certeza? Os produtos desta categoria também serão excluídos, mas os pedidos antigos continuam salvos.</string>
+    <!-- UI ATELIÊ / PRODUTOS -->
+    <string name="atelie_label">ATELIÊ</string>
+    <string name="produtos_titulo">Produtos</string>
+    <string name="nova_categoria_label">NOVA CATEGORIA</string>
+    <string name="nova_categoria_dica">Ex: Adesivos</string>
+    <string name="preco_combinado_checkbox">Preço combinado na hora (como o crochê)</string>
+    <string name="criar_categoria_botao">+ Criar categoria</string>
+    <string name="add_produto_botao">+ produto</string>
+    <string name="categoria_preco_combinado_tag">PREÇO COMBINADO</string>
+    <string name="a_combinar">a combinar</string>
+    <string name="produto_sem_material">sem material ligado</string>
+    <string name="excluir_produto_titulo">Excluir produto?</string>
+    <string name="excluir_produto_msg">Tem certeza que deseja excluir o produto %1$s?</string>
+
+    <!-- Ações Gerais -->
     <string name="salvar">Salvar</string>
     <string name="cancelar">Cancelar</string>
     <string name="editar">Editar</string>
     <string name="excluir">Excluir</string>
     <string name="voltar">Voltar</string>
+    <string name="remover">Remover</string>
+    <string name="fechar">Fechar</string>
 
-    <!-- Indicadores de Pedidos Abertos -->
+    <!-- Pedidos / Home -->
     <string name="n_abertos">%1$d abertos</string>
     <string name="um_aberto">1 aberto</string>
-
-    <!-- Tela Principal / Financeiro -->
     <string name="faturamento_titulo">Faturamento do mês</string>
     <string name="ganho">Ganho</string>
     <string name="gasto">Gasto</string>
     <string name="lucro">Lucro</string>
     <string name="lucro_percentual">%1$s de lucro</string>
-
-    <!-- Estoque e Produtos -->
+    <string name="pedidos_titulo">Pedidos</string>
+    <string name="novo_pedido">Novo pedido</string>
+    <string name="lista_vazia">Nenhum pedido por aqui ainda.</string>
+    <string name="pago">Pago</string>
+    <string name="nao_pago">Não pago</string>
+    <string name="para_fazer">Para fazer</string>
+    <string name="entregue">Entregue</string>
+    <string name="excluir_pedido">Excluir pedido</string>
+    <string name="excluir_pedido_titulo">Excluir pedido?</string>
+    <string name="excluir_pedido_msg">Os materiais deste pedido voltam para o estoque.</string>
     <string name="estoque_insuficiente_msg">Estoque insuficiente de %1$s. Salvar mesmo assim?</string>
     <string name="salvar_mesmo_assim">Salvar mesmo assim</string>
+
+    <!-- Estoque -->
     <string name="novo_material">Material</string>
     <string name="estoque_vazio">Nenhum material cadastrado ainda.</string>
+    <string name="material_dialog_titulo">Novo material</string>
+    <string name="material_nome">Nome</string>
+    <string name="material_nome_dica">Ex.: Botão 25 mm (par)</string>
+    <string name="material_unidade">Unidade</string>
+    <string name="material_quantidade">Quantidade</string>
+    <string name="material_avisar_em">Avisar em</string>
+    <string name="material_valor_pago">Valor pago</string>
+    <string name="material_custo_calculado">Custo por unidade: %1$s</string>
+    <string name="material_custo_sem_quantidade">Informe a quantidade para calcular o custo por unidade.</string>
+    <string name="material_link">Link da loja</string>
+    <string name="material_salvar">Salvar material</string>
+    <string name="erro_nome_material">Dê um nome ao material.</string>
+    <string name="material_tipo">Tipo de material</string>
+    <string name="material_tipo_novo">Criar novo tipo…</string>
+    <string name="material_tipo_novo_dica">Ex.: material para ímãs</string>
+    <string name="erro_nome_tipo">Dê um nome ao tipo.</string>
+    <string-array name="unidades_material">
+        <item>un</item>
+        <item>par</item>
+        <item>m</item>
+        <item>cm</item>
+        <item>g</item>
+        <item>kg</item>
+        <item>ml</item>
+        <item>pacote</item>
+        <item>rolo</item>
+        <item>novelo</item>
+    </string-array>
+    <string name="estoque_busca">Buscar material ou tipo…</string>
+    <string name="estoque_sem_resultado">Nenhum material encontrado.</string>
+    <string name="estoque_detalhe">avisar em %1$s · %2$s por %3$s</string>
+    <string name="comprar_mais">Comprar mais</string>
+    <string name="estoque_baixo">Estoque baixo:</string>
+    <string name="busca_dica">Pesquisar por nome ou data...</string>
+
+    <!-- Cadastro Produto (Sheet) -->
     <string name="novo_produto">Produto</string>
     <string name="produtos_vazio">Nenhum produto cadastrado ainda.</string>
     <string name="produto_dialog_titulo">Novo produto</string>
@@ -71,72 +119,29 @@
     <string name="produto_material_escolha">Material</string>
     <string name="produto_material_quantidade">Qtd. por unidade</string>
     <string name="produto_adicionar_material">Adicionar material</string>
-    <string name="produto_sem_materiais">Nenhum material no estoque. Cadastre um na aba Estoque para poder criar produtos.</string>    <string name="produto_usa">Usa: %1$s</string>
-    <string name="categoria_nome_dica">Ex.: Broches</string>
-    <string name="categoria_salvar">Salvar categoria</string>
-    <string name="remover">Remover</string>
-    <string name="fechar">Fechar</string>
-    <string name="excluir_pedido_titulo">Excluir pedido?</string>
-    <string name="excluir_pedido_msg">Os materiais deste pedido voltam para o estoque.</string>
-    <string name="material_dialog_titulo">Novo material</string>
-    <string name="material_nome">Nome</string>
-    <string name="material_nome_dica">Ex.: Botão 25 mm (par)</string>
-    <string name="material_tipo">Tipo de material</string>
-    <string name="material_tipo_novo">Criar novo tipo…</string>
-    <string name="material_tipo_novo_dica">Ex.: material para ímãs</string>
-    <string name="material_unidade">Unidade</string>
-    <string name="material_quantidade">Quantidade</string>
-    <string name="material_avisar_em">Avisar em</string>
-    <string name="material_valor_pago">Valor pago</string>
-    <string name="material_custo_calculado">Custo por unidade: %1$s</string>
-    <string name="material_custo_sem_quantidade">Informe a quantidade para calcular o custo por unidade.</string>
-    <string name="material_link">Link da loja</string>
-    <string name="material_salvar">Salvar material</string>
-    <string name="erro_nome_material">Dê um nome ao material.</string>
-    <string name="erro_nome_tipo">Dê um nome ao tipo.</string>
-    <string-array name="unidades_material">
-        <item>un</item>
-        <item>par</item>
-        <item>m</item>
-        <item>cm</item>
-        <item>g</item>
-        <item>kg</item>
-        <item>ml</item>
-        <item>pacote</item>
-        <item>rolo</item>
-        <item>novelo</item>
-    </string-array>
+    <string name="produto_sem_materiais">Nenhum material no estoque.</string>
+    <string name="produto_usa">Usa: %1$s</string>
 
-    <!-- Estoque e Busca -->
-    <string name="estoque_busca">Buscar material ou tipo…</string>
-    <string name="estoque_sem_resultado">Nenhum material encontrado.</string>
-    <string name="estoque_detalhe">avisar em %1$s · %2$s por %3$s</string>
-    <string name="comprar_mais">Comprar mais</string>
-    <string name="estoque_baixo">Estoque baixo:</string>
-    <string name="busca_dica">Pesquisar por nome ou data...</string>
+    <!-- Compras -->
     <string name="compra_titulo">Nova compra · %1$s</string>
     <string name="compra_quantidade">Quantidade comprada</string>
     <string name="compra_salvar">Adicionar ao estoque</string>
     <string name="estoque_nova_compra">nova compra</string>
     <string name="estoque_onde_comprar">onde comprar</string>
+    <string name="erro_salvar">Não foi possível salvar. Tente novamente.</string>
 
-    <!-- Lista de Pedidos -->
-    <string name="pedidos_titulo">Pedidos</string>
-    <string name="novo_pedido">Novo pedido</string>
-    <string name="em_breve">Em breve</string>
-    <string name="lista_vazia">Nenhum pedido por aqui ainda. Toque em \'Novo pedido\' para anotar o primeiro.</string>
+    <!-- Categorias (Fomulários Internos) -->
+    <string name="nova_categoria">Nova categoria</string>
+    <string name="editar_categoria">Editar categoria</string>
+    <string name="categoria_nome">Nome</string>
+    <string name="categoria_preco_combinado">Preço combinado (digitado no pedido)</string>
+    <string name="erro_nome_categoria">Dê um nome à categoria.</string>
+    <string name="categoria_salvar">Salvar categoria</string>
+    <string name="categoria_botao">Categoria</string>
+    <string name="categoria_nome_dica">Ex.: Broches</string>
 
-    <!-- Status e Ações do Pedido -->
-    <string name="pago">Pago</string>
-    <string name="nao_pago">Não pago</string>
-    <string name="para_fazer">Para fazer</string>
-    <string name="entregue">Entregue</string>
-    <string name="excluir_pedido">Excluir pedido</string>
-
-    <!-- Abas de Navegação -->
+    <!-- Abas -->
     <string name="aba_pedidos">Pedidos</string>
     <string name="aba_estoque">Estoque</string>
     <string name="aba_produtos">Produtos</string>
-    <string name="em_construcao">Em construção</string>
-
 </resources>
