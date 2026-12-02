@@ -1,6 +1,5 @@
 package br.edu.ifpe.entrelinhas.ui.features.estoque
 
-import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
@@ -11,8 +10,8 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.statusBarsPadding
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
-import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.material3.Text
+import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
@@ -21,6 +20,7 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.platform.LocalUriHandler
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
@@ -37,15 +37,13 @@ import br.edu.ifpe.entrelinhas.ui.navigation.EspacoBarraInferior
 import br.edu.ifpe.entrelinhas.ui.navigation.NavTarget
 import br.edu.ifpe.entrelinhas.ui.navigation.TelaComBarra
 import br.edu.ifpe.entrelinhas.ui.navigation.irParaAba
-import br.edu.ifpe.entrelinhas.ui.theme.AlertaFundo
-import br.edu.ifpe.entrelinhas.ui.theme.AlertaIcone
 import br.edu.ifpe.entrelinhas.ui.theme.NegativoTexto
 import br.edu.ifpe.entrelinhas.ui.theme.TextoEscuro
 import br.edu.ifpe.entrelinhas.ui.theme.TextoSecundario
 import br.edu.ifpe.entrelinhas.ui.util.formatarQuantidade
 import br.edu.ifpe.entrelinhas.ui.util.formatarReais
 
-// Aba Estoque: materiais agrupados por tipo, com busca e a marca "Comprar mais".
+// Aba Estoque: materiais agrupados por tipo, com busca.
 @Composable
 fun TelaEstoque(
     navController: NavController,
@@ -56,6 +54,7 @@ fun TelaEstoque(
     val erro by viewModel.erro.collectAsState()
     var mostrarNovo by remember { mutableStateOf(false) }
     var busca by remember { mutableStateOf("") }
+    var materialDaCompra by remember { mutableStateOf<Material?>(null) }
 
     // Filtra por nome do material ou nome do tipo
     val filtrados = remember(materiais, tipos, busca) {
@@ -142,7 +141,10 @@ fun TelaEstoque(
                     Rotulo(tipo.nome, Modifier.padding(top = 4.dp))
                 }
                 items(lista, key = { "material-${it.id}" }) { material ->
-                    CartaoMaterial(material)
+                    CartaoMaterial(
+                        material = material,
+                        onNovaCompra = { materialDaCompra = material }
+                    )
                 }
             }
         }
@@ -154,12 +156,22 @@ fun TelaEstoque(
                 onSalvar = { dados -> viewModel.salvarMaterial(dados) }
             )
         }
+
+        materialDaCompra?.let { alvo ->
+            NovaCompraSheet(
+                material = alvo,
+                onFechar = { materialDaCompra = null },
+                onSalvar = { quantidade, valorPago ->
+                    viewModel.registrarCompra(alvo.id, quantidade, valorPago)
+                }
+            )
+        }
     }
 }
 
 @Composable
-private fun CartaoMaterial(material: Material) {
-    val acabando = material.quantidade <= material.avisarEm
+private fun CartaoMaterial(material: Material, onNovaCompra: () -> Unit) {
+    val uriHandler = LocalUriHandler.current
 
     Column(
         modifier = Modifier
@@ -196,17 +208,21 @@ private fun CartaoMaterial(material: Material) {
             fontSize = 13.sp,
             color = TextoSecundario
         )
-        if (acabando) {
-            Text(
-                text = stringResource(R.string.comprar_mais).uppercase(),
-                fontSize = 11.sp,
-                fontWeight = FontWeight.SemiBold,
-                letterSpacing = 0.8.sp,
-                color = AlertaIcone,
-                modifier = Modifier
-                    .background(AlertaFundo, CircleShape)
-                    .padding(horizontal = 12.dp, vertical = 6.dp)
-            )
+
+        Row(verticalAlignment = Alignment.CenterVertically) {
+            TextButton(onClick = onNovaCompra) {
+                Text("+ " + stringResource(R.string.estoque_nova_compra))
+            }
+            val link = material.linkLoja
+            if (link != null) {
+                TextButton(onClick = {
+                    try {
+                        uriHandler.openUri(link)
+                    } catch (e: Exception) {
+                        // link inválido ou sem navegador: ignora
+                    }
+                }) { Text(stringResource(R.string.estoque_onde_comprar)) }
+            }
         }
     }
 }
