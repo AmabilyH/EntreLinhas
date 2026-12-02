@@ -12,7 +12,7 @@ import androidx.room.PrimaryKey
             entity = Material::class,
             parentColumns = ["id"],
             childColumns = ["materialId"],
-            onDelete = ForeignKey.RESTRICT
+            onDelete = ForeignKey.SET_NULL
         )
     ],
     indices = [Index("materialId")]
@@ -20,7 +20,7 @@ import androidx.room.PrimaryKey
 data class CompraMaterial(
     @PrimaryKey(autoGenerate = true)
     val id: Long = 0,
-    val materialId: Long,
+    val materialId: Long?,
     val quantidade: Double,
     val valorPago: Long,
     val data: Long
