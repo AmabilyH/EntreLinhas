@@ -1,4 +1,3 @@
-// FRONTEIRA: a ser escrito pelo grupo
 package br.edu.ifpe.entrelinhas.ui.features.produtos
 
 import androidx.compose.foundation.layout.Arrangement
@@ -31,20 +30,18 @@ import br.edu.ifpe.entrelinhas.ui.theme.TextoSecundario
 import br.edu.ifpe.entrelinhas.ui.util.formatarQuantidade
 import br.edu.ifpe.entrelinhas.ui.util.reaisParaCentavos
 
-// Folha para cadastrar um produto com os materiais que ele usa (quantos forem necessários).
-// Devolve (nome, id da categoria, preço em centavos, materiais com produtoId = 0).
 @Composable
 fun NovoProdutoSheet(
     categorias: List<Categoria>,
     materiais: List<Material>,
+    categoriaInicial: Categoria? = null,
     onFechar: () -> Unit,
     onSalvar: (String, Long, Long, List<ProdutoMaterial>) -> Unit
 ) {
     var nome by remember { mutableStateOf("") }
-    var categoria by remember { mutableStateOf<Categoria?>(null) }
+    var categoria by remember { mutableStateOf<Categoria?>(categoriaInicial) }
     var preco by remember { mutableStateOf("") }
 
-    // Materiais usados (produtoId = 0 até o produto ser gravado)
     var usados by remember { mutableStateOf(listOf<ProdutoMaterial>()) }
     var materialEscolhido by remember { mutableStateOf<Material?>(null) }
     var quantidade by remember { mutableStateOf("") }
@@ -83,6 +80,8 @@ fun NovoProdutoSheet(
                     }
                 )
             }
+            // Se a categoria for de preço combinado, o campo de preço fica opcional ou 0.
+            // Para simplificar, deixamos ela digitar se quiser, mas no faturamento o RF12 cuidará.
             Bloco(stringResource(R.string.produto_preco), Modifier.weight(1f)) {
                 Campo(
                     valor = preco,
@@ -104,7 +103,6 @@ fun NovoProdutoSheet(
             )
         }
 
-        // ---------- Materiais usados ----------
         GrupoFormulario {
             Rotulo(stringResource(R.string.produto_materiais_titulo))
 
@@ -150,7 +148,6 @@ fun NovoProdutoSheet(
                     val escolhido = materialEscolhido
                     val valor = quantidade.trim().replace(",", ".").toDoubleOrNull()
                     if (escolhido != null && valor != null && valor > 0.0) {
-                        // Se o material já estava na lista, a quantidade é substituída.
                         usados = usados.filter { it.materialId != escolhido.id } +
                                 ProdutoMaterial(
                                     produtoId = 0,
@@ -167,7 +164,6 @@ fun NovoProdutoSheet(
             )
         }
 
-        // Materiais já adicionados
         usados.forEachIndexed { indice, item ->
             val material = materiais.firstOrNull { it.id == item.materialId }
             LinhaRemovivel(
@@ -183,11 +179,9 @@ fun NovoProdutoSheet(
             texto = stringResource(R.string.produto_salvar),
             habilitado = categorias.isNotEmpty() && materiais.isNotEmpty(),
             onClick = {
-                val centavos = reaisParaCentavos(preco)
+                val centavos = if (categoria?.precoCombinado == true && preco.isBlank()) 0L else reaisParaCentavos(preco)
                 val escolhida = categoria
 
-                // Se ela escolheu um material e digitou a quantidade, mas não tocou em
-                // "Adicionar material", ele conta como adicionado.
                 val digitado = materialEscolhido?.let { m ->
                     val valor = quantidade.trim().replace(",", ".").toDoubleOrNull()
                     if (valor != null && valor > 0.0) {
@@ -206,7 +200,7 @@ fun NovoProdutoSheet(
                     erro = msgNome
                 } else if (escolhida == null) {
                     erro = msgCategoria
-                } else if (centavos == null || centavos <= 0) {
+                } else if (centavos == null || centavos < 0) {
                     erro = msgValor
                 } else if (materiaisFinais.isEmpty()) {
                     erro = msgMaterial
