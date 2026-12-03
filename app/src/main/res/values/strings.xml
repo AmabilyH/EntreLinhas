@@ -5,7 +5,7 @@
     <string name="saudacao_abertura">Olá Suuh!</string>
     <string name="icone_descricao">Ícone do EntreLinhas</string>
 
-    <!-- Frases da Tela de Abertura -->
+    <!-- Frases da Tela de Abertura (Splash Screen) -->
     <string-array name="frases_abertura">
         <item>Cada ponto conta uma história.</item>
         <item>Feito à mão, feito com carinho.</item>
@@ -25,15 +25,17 @@
     <string name="nova_categoria_label">NOVA CATEGORIA</string>
     <string name="nova_categoria_dica">Ex: Adesivos</string>
     <string name="preco_combinado_checkbox">Preço combinado na hora (como o crochê)</string>
-    <string name="criar_categoria_botao">+ Criar categoria</string>
+    <string name="criar_categoria_botao">Criar categoria</string>
     <string name="add_produto_botao">+ produto</string>
     <string name="categoria_preco_combinado_tag">PREÇO COMBINADO</string>
     <string name="a_combinar">a combinar</string>
     <string name="produto_sem_material">sem material ligado</string>
     <string name="excluir_produto_titulo">Excluir produto?</string>
     <string name="excluir_produto_msg">Tem certeza que deseja excluir o produto %1$s?</string>
+    <string name="excluir_categoria_titulo">Excluir categoria?</string>
+    <string name="excluir_categoria_msg">Tem certeza que deseja excluir a categoria %1$s e todos os seus produtos?</string>
 
-    <!-- Ações Gerais -->
+    <!-- Cadastro e Ações -->
     <string name="salvar">Salvar</string>
     <string name="cancelar">Cancelar</string>
     <string name="editar">Editar</string>
@@ -101,10 +103,11 @@
     <string name="estoque_baixo">Estoque baixo:</string>
     <string name="busca_dica">Pesquisar por nome ou data...</string>
 
-    <!-- Cadastro Produto (Sheet) -->
+    <!-- Cadastro Produto -->
     <string name="novo_produto">Produto</string>
     <string name="produtos_vazio">Nenhum produto cadastrado ainda.</string>
     <string name="produto_dialog_titulo">Novo produto</string>
+    <string name="produto_dialog_titulo_editar">Editar produto</string>
     <string name="produto_nome">Nome</string>
     <string name="produto_categoria">Categoria</string>
     <string name="produto_preco">Preço (R$)</string>
@@ -144,4 +147,6 @@
     <string name="aba_pedidos">Pedidos</string>
     <string name="aba_estoque">Estoque</string>
     <string name="aba_produtos">Produtos</string>
+    <string name="em_construcao">Em construção</string>
+    <string name="em_breve">Em breve</string>
 </resources>

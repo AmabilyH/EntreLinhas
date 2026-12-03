@@ -55,12 +55,28 @@ class ProdutosViewModel(application: Application) : AndroidViewModel(application
         }
     }
 
+    fun atualizarProduto(produto: Produto, materiais: List<ProdutoMaterial>) = executar {
+        banco.withTransaction {
+            banco.produtoDao().atualizar(produto)
+            banco.produtoMaterialDao().excluirPorProduto(produto.id)
+            banco.produtoMaterialDao().inserirTodos(materiais.map { it.copy(produtoId = produto.id) })
+        }
+    }
+
     fun salvarCategoria(nome: String, precoCombinado: Boolean) = executar {
         banco.categoriaDao().inserir(Categoria(nome = nome, precoCombinado = precoCombinado))
     }
 
+    fun atualizarCategoria(categoria: Categoria) = executar {
+        banco.categoriaDao().atualizar(categoria)
+    }
+
     fun excluirProduto(produto: Produto) = executar {
         banco.produtoDao().excluir(produto)
+    }
+
+    fun excluirCategoria(categoria: Categoria) = executar {
+        banco.categoriaDao().excluir(categoria)
     }
 
     private fun executar(acao: suspend () -> Unit) {

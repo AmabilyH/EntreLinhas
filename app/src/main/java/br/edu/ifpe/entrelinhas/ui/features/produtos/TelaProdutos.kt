@@ -2,14 +2,40 @@ package br.edu.ifpe.entrelinhas.ui.features.produtos
 
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
-import androidx.compose.foundation.layout.*
+import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.PaddingValues
+import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.statusBarsPadding
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.Add
-import androidx.compose.material3.*
-import androidx.compose.runtime.*
+import androidx.compose.material.icons.filled.Delete
+import androidx.compose.material.icons.filled.Edit
+import androidx.compose.material3.AlertDialog
+import androidx.compose.material3.Button
+import androidx.compose.material3.ButtonDefaults
+import androidx.compose.material3.Checkbox
+import androidx.compose.material3.CheckboxDefaults
+import androidx.compose.material3.Icon
+import androidx.compose.material3.IconButton
+import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.Surface
+import androidx.compose.material3.Text
+import androidx.compose.material3.TextButton
+import androidx.compose.runtime.Composable
+import androidx.compose.runtime.collectAsState
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
@@ -50,6 +76,11 @@ fun TelaProdutos(
     var novaCatPrecoCombinado by remember { mutableStateOf(false) }
 
     var categoriaAlvoProduto by remember { mutableStateOf<Categoria?>(null) }
+    var produtoParaExcluir by remember { mutableStateOf<Produto?>(null) }
+    var produtoParaEditar by remember { mutableStateOf<Produto?>(null) }
+    
+    var categoriaParaEditar by remember { mutableStateOf<Categoria?>(null) }
+    var categoriaParaExcluir by remember { mutableStateOf<Categoria?>(null) }
 
     val materiaisPorId = remember(materiais) { materiais.associateBy { it.id } }
 
@@ -69,7 +100,7 @@ fun TelaProdutos(
             ),
             verticalArrangement = Arrangement.spacedBy(14.dp)
         ) {
-            // Cabeçalho: ATELIÊ / Produtos
+            // Título: ATELIÊ / Produtos
             item {
                 Column(modifier = Modifier.padding(bottom = 8.dp)) {
                     Rotulo(stringResource(R.string.atelie_label))
@@ -82,7 +113,7 @@ fun TelaProdutos(
                 }
             }
 
-            // Bloco "Nova Categoria" integrado no topo (Imagem 1)
+            // Bloco "NOVA CATEGORIA"
             item {
                 Column(
                     modifier = Modifier
@@ -144,14 +175,14 @@ fun TelaProdutos(
                 item {
                     Text(
                         text = stringResource(R.string.erro_salvar),
-                        color = Color.Red,
+                        color = MaterialTheme.colorScheme.error,
                         fontSize = 14.sp,
                         modifier = Modifier.padding(horizontal = 4.dp)
                     )
                 }
             }
 
-            // Listagem de Categorias e Produtos (Imagem 2)
+            // Listagem de Categorias e Produtos
             categorias.forEach { categoria ->
                 val daCategoria = produtos.filter { it.categoriaId == categoria.id }
                 
@@ -170,9 +201,32 @@ fun TelaProdutos(
                                 categoria.nome.uppercase()
                             }
                             Rotulo(titulo)
+                            
+                            IconButton(
+                                onClick = { categoriaParaEditar = categoria },
+                                modifier = Modifier.size(32.dp).padding(start = 4.dp)
+                            ) {
+                                Icon(
+                                    Icons.Default.Edit,
+                                    contentDescription = stringResource(R.string.editar),
+                                    tint = TextoSecundario.copy(alpha = 0.5f),
+                                    modifier = Modifier.size(16.dp)
+                                )
+                            }
+                            IconButton(
+                                onClick = { categoriaParaExcluir = categoria },
+                                modifier = Modifier.size(32.dp)
+                            ) {
+                                Icon(
+                                    Icons.Default.Delete,
+                                    contentDescription = stringResource(R.string.excluir),
+                                    tint = TextoSecundario.copy(alpha = 0.5f),
+                                    modifier = Modifier.size(16.dp)
+                                )
+                            }
                         }
 
-                        // Botão "+ produto" estilo chip roxo claro
+                        // Botão "+ produto" chip roxo claro
                         Surface(
                             onClick = { categoriaAlvoProduto = categoria },
                             color = PrimaryPurple.copy(alpha = 0.12f),
@@ -195,7 +249,7 @@ fun TelaProdutos(
                             text = stringResource(R.string.produtos_vazio),
                             fontSize = 14.sp,
                             color = TextoSecundario.copy(alpha = 0.6f),
-                            modifier = Modifier.padding(start = 4.dp, bottom = 8.dp)
+                            modifier = Modifier.padding(start = 4.dp)
                         )
                     }
                 } else {
@@ -241,21 +295,148 @@ fun TelaProdutos(
                                 fontWeight = FontWeight.Bold,
                                 color = TextoEscuro
                             )
+
+                            IconButton(
+                                onClick = { produtoParaEditar = produto },
+                                modifier = Modifier.padding(start = 8.dp).size(36.dp)
+                            ) {
+                                Icon(
+                                    Icons.Default.Edit,
+                                    contentDescription = stringResource(R.string.editar),
+                                    tint = TextoSecundario.copy(alpha = 0.5f),
+                                    modifier = Modifier.size(20.dp)
+                                )
+                            }
+
+                            IconButton(
+                                onClick = { produtoParaExcluir = produto },
+                                modifier = Modifier.size(36.dp)
+                            ) {
+                                Icon(
+                                    Icons.Default.Delete,
+                                    contentDescription = stringResource(R.string.excluir),
+                                    tint = TextoSecundario.copy(alpha = 0.5f),
+                                    modifier = Modifier.size(20.dp)
+                                )
+                            }
                         }
                     }
                 }
             }
         }
 
-        // Folha de Novo Produto
-        if (categoriaAlvoProduto != null) {
+        // Folha de Novo/Editar Produto
+        if (categoriaAlvoProduto != null || produtoParaEditar != null) {
             NovoProdutoSheet(
                 categorias = categorias,
                 materiais = materiais,
                 categoriaInicial = categoriaAlvoProduto,
-                onFechar = { categoriaAlvoProduto = null },
+                produtoEdicao = produtoParaEditar,
+                materiaisEdicao = produtoParaEditar?.let { materiaisPorProduto[it.id] } ?: emptyList(),
+                onFechar = { 
+                    categoriaAlvoProduto = null
+                    produtoParaEditar = null
+                },
                 onSalvar = { nome, catId, preco, usados ->
-                    viewModel.salvar(nome, catId, preco, usados)
+                    if (produtoParaEditar != null) {
+                        viewModel.atualizarProduto(produtoParaEditar!!.copy(nome = nome, categoriaId = catId, preco = preco), usados)
+                    } else {
+                        viewModel.salvar(nome, catId, preco, usados)
+                    }
+                }
+            )
+        }
+
+        // Diálogo para editar categoria
+        if (categoriaParaEditar != null) {
+            var nomeEdit by remember { mutableStateOf(categoriaParaEditar?.nome ?: "") }
+            var precoEdit by remember { mutableStateOf(categoriaParaEditar?.precoCombinado ?: false) }
+            
+            AlertDialog(
+                onDismissRequest = { categoriaParaEditar = null },
+                title = { Text(stringResource(R.string.editar_categoria)) },
+                text = {
+                    Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
+                        Campo(
+                            valor = nomeEdit,
+                            onMudou = { nomeEdit = it },
+                            dica = stringResource(R.string.categoria_nome)
+                        )
+                        Row(
+                            verticalAlignment = Alignment.CenterVertically,
+                            modifier = Modifier.clickable { precoEdit = !precoEdit }
+                        ) {
+                            Checkbox(
+                                checked = precoEdit,
+                                onCheckedChange = { precoEdit = it },
+                                colors = CheckboxDefaults.colors(checkedColor = PrimaryPurple)
+                            )
+                            Text(
+                                text = stringResource(R.string.preco_combinado_checkbox),
+                                fontSize = 14.sp,
+                                color = TextoSecundario
+                            )
+                        }
+                    }
+                },
+                confirmButton = {
+                    TextButton(onClick = {
+                        categoriaParaEditar?.let { 
+                            viewModel.atualizarCategoria(it.copy(nome = nomeEdit.trim(), precoCombinado = precoEdit)) 
+                        }
+                        categoriaParaEditar = null
+                    }) {
+                        Text(stringResource(R.string.salvar), color = PrimaryPurple)
+                    }
+                },
+                dismissButton = {
+                    TextButton(onClick = { categoriaParaEditar = null }) {
+                        Text(stringResource(R.string.cancelar))
+                    }
+                }
+            )
+        }
+
+        // Diálogo de confirmação para excluir produto
+        if (produtoParaExcluir != null) {
+            AlertDialog(
+                onDismissRequest = { produtoParaExcluir = null },
+                title = { Text(stringResource(R.string.excluir_produto_titulo)) },
+                text = { Text(stringResource(R.string.excluir_produto_msg, produtoParaExcluir?.nome ?: "")) },
+                confirmButton = {
+                    TextButton(onClick = {
+                        produtoParaExcluir?.let { viewModel.excluirProduto(it) }
+                        produtoParaExcluir = null
+                    }) {
+                        Text(stringResource(R.string.excluir), color = Color.Red)
+                    }
+                },
+                dismissButton = {
+                    TextButton(onClick = { produtoParaExcluir = null }) {
+                        Text(stringResource(R.string.cancelar))
+                    }
+                }
+            )
+        }
+
+        // Diálogo de confirmação para excluir categoria
+        if (categoriaParaExcluir != null) {
+            AlertDialog(
+                onDismissRequest = { categoriaParaExcluir = null },
+                title = { Text(stringResource(R.string.excluir_categoria_titulo)) },
+                text = { Text(stringResource(R.string.excluir_categoria_msg, categoriaParaExcluir?.nome ?: "")) },
+                confirmButton = {
+                    TextButton(onClick = {
+                        categoriaParaExcluir?.let { viewModel.excluirCategoria(it) }
+                        categoriaParaExcluir = null
+                    }) {
+                        Text(stringResource(R.string.excluir), color = Color.Red)
+                    }
+                },
+                dismissButton = {
+                    TextButton(onClick = { categoriaParaExcluir = null }) {
+                        Text(stringResource(R.string.cancelar))
+                    }
                 }
             )
         }
