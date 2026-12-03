@@ -14,6 +14,8 @@ data class Pedido(
 
     val nomeCliente: String,
 
+    val telefone: String? = null,
+
     val data: Long,
 
     val observacao: String? = null,

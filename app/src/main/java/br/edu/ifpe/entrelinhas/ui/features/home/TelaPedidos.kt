@@ -1,5 +1,7 @@
 package br.edu.ifpe.entrelinhas.ui.features.home
 
+import android.content.Intent
+import android.net.Uri
 import androidx.compose.foundation.Image
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
@@ -20,14 +22,18 @@ import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.automirrored.filled.Send
 import androidx.compose.material.icons.filled.Add
 import androidx.compose.material.icons.filled.Delete
 import androidx.compose.material.icons.filled.Search
 import androidx.compose.material.icons.filled.Warning
+import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Button
 import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.Icon
+import androidx.compose.material3.IconButton
 import androidx.compose.material3.Text
+import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
@@ -38,6 +44,7 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.SpanStyle
@@ -71,8 +78,6 @@ import br.edu.ifpe.entrelinhas.ui.util.formatarReais
 import java.text.SimpleDateFormat
 import java.util.Date
 import java.util.Locale
-import androidx.compose.material3.AlertDialog
-import androidx.compose.material3.TextButton
 
 // Tela principal (aba Pedidos).
 @Composable
@@ -445,8 +450,10 @@ private fun CartaoPedido(
     onAlternarEntregue: () -> Unit = {},
     onExcluir: () -> Unit = {}
 ) {
+    val context = LocalContext.current
     val pedido = item.pedido
     val resumo = resumoDoPedido(item)
+    
     Column(
         modifier = Modifier
             .fillMaxWidth()
@@ -459,13 +466,37 @@ private fun CartaoPedido(
             horizontalArrangement = Arrangement.SpaceBetween,
             verticalAlignment = Alignment.CenterVertically
         ) {
-            Text(
-                text = pedido.nomeCliente,
-                fontSize = 18.sp,
-                fontWeight = FontWeight.SemiBold,
-                color = TextoEscuro,
+            Row(
+                verticalAlignment = Alignment.CenterVertically,
                 modifier = Modifier.weight(1f)
-            )
+            ) {
+                Text(
+                    text = pedido.nomeCliente,
+                    fontSize = 18.sp,
+                    fontWeight = FontWeight.SemiBold,
+                    color = TextoEscuro
+                )
+                
+                if (!pedido.telefone.isNullOrBlank()) {
+                    IconButton(
+                        onClick = {
+                            val numero = pedido.telefone.filter { it.isDigit() }
+                            val final = if (numero.length <= 11) "55$numero" else numero
+                            val uri = Uri.parse("https://wa.me/$final")
+                            val intent = Intent(Intent.ACTION_VIEW, uri)
+                            context.startActivity(intent)
+                        },
+                        modifier = Modifier.padding(start = 4.dp).size(24.dp)
+                    ) {
+                        Icon(
+                            imageVector = Icons.AutoMirrored.Filled.Send,
+                            contentDescription = stringResource(R.string.enviar_whatsapp),
+                            tint = VerdePago,
+                            modifier = Modifier.size(18.dp)
+                        )
+                    }
+                }
+            }
             Text(
                 text = formatarReais(pedido.total),
                 fontSize = 18.sp,
@@ -485,29 +516,15 @@ private fun CartaoPedido(
                 horizontalArrangement = Arrangement.spacedBy(8.dp)
             ) {
                 Chip(
-                    texto = stringResource(if (pedido.pago) R.string.pago
-
-                    else R.string.nao_pago).uppercase(),
-
+                    texto = stringResource(if (pedido.pago) R.string.pago else R.string.nao_pago).uppercase(),
                     fundo = if (pedido.pago) VerdePago else ChipNeutroFundo,
-                    corTexto = if (pedido.pago) Color.White else
-
-                        TextoSecundario,
-
+                    corTexto = if (pedido.pago) Color.White else TextoSecundario,
                     onClick = onAlternarPago
                 )
                 Chip(
-                    texto = stringResource(if (pedido.entregue)
-                        R.string.entregue else R.string.para_fazer).uppercase(),
-
-                    fundo = if (pedido.entregue) PrimaryPurple else
-
-                        ChipNeutroFundo,
-
-                    corTexto = if (pedido.entregue) Color.White else
-
-                        TextoSecundario,
-
+                    texto = stringResource(if (pedido.entregue) R.string.entregue else R.string.para_fazer).uppercase(),
+                    fundo = if (pedido.entregue) PrimaryPurple else ChipNeutroFundo,
+                    corTexto = if (pedido.entregue) Color.White else TextoSecundario,
                     onClick = onAlternarEntregue
                 )
             }
@@ -527,7 +544,6 @@ private fun CartaoPedido(
                     .clickable(onClick = onExcluir)
                     .padding(8.dp)
                     .size(20.dp)
-
             )
         }
     }

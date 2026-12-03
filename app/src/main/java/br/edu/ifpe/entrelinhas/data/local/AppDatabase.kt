@@ -37,7 +37,7 @@ import br.edu.ifpe.entrelinhas.data.local.entity.ProdutoMaterial
         Categoria::class,
         ProdutoMaterial::class
     ],
-    version = 9, // v9 para CASCADE e múltiplos links
+    version = 10, // v10: Adicionado campo telefone e suporte ao arquivamento em Pedido
     exportSchema = false
 )
 abstract class AppDatabase : RoomDatabase() {
