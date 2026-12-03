@@ -18,6 +18,7 @@ import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.catch
 import kotlinx.coroutines.flow.stateIn
 import kotlinx.coroutines.launch
+import java.util.concurrent.TimeUnit
 
 // Pedido que está esperando a confirmação da usuária porque falta material no estoque.
 data class PedidoPendente(
@@ -62,6 +63,22 @@ class PedidosViewModel(application: Application) : AndroidViewModel(application)
     // Preenchido quando falta material: a tela mostra a pergunta "Salvar mesmo assim?"
     private val _pendente = MutableStateFlow<PedidoPendente?>(null)
     val pendente: StateFlow<PedidoPendente?> = _pendente
+
+    init {
+        arquivarPedidosAntigos()
+    }
+
+    private fun arquivarPedidosAntigos() {
+        viewModelScope.launch {
+            try {
+                // Regra: 5 dias após a conclusão (pago e entregue).
+                val limite = System.currentTimeMillis() - TimeUnit.DAYS.toMillis(5)
+                banco.pedidoDao().arquivarConcluidosAntes(limite)
+            } catch (e: Exception) {
+                // Falha silenciosa no arquivamento automático
+            }
+        }
+    }
 
     fun cancelarPendente() {
         _pendente.value = null
@@ -133,10 +150,16 @@ class PedidosViewModel(application: Application) : AndroidViewModel(application)
                         it.quantidade * it.precoUnitario
                     }
 
+                    // Se o cliente já existia, buscamos o telefone dele para salvar no pedido também
+                    val telefoneFinal = dados.telefone ?: clienteId?.let { 
+                        banco.clienteDao().buscarPorId(it)?.telefone 
+                    }
+
                     val pedidoId = banco.pedidoDao().inserir(
                         Pedido(
                             clienteId = clienteId,
                             nomeCliente = dados.nome,
+                            telefone = telefoneFinal,
                             data = dados.dataMillis,
                             observacao = dados.observacao,
                             total = total
@@ -182,15 +205,21 @@ class PedidosViewModel(application: Application) : AndroidViewModel(application)
 
     // Toque em PAGO / NÃO PAGO: inverte.
     fun alternarPago(pedido: Pedido) = executar {
+        val novoPago = !pedido.pago
+        val concluidoEm = if (novoPago && pedido.entregue) System.currentTimeMillis() else null
+        
         banco.pedidoDao().atualizar(
-            pedido.copy(pago = !pedido.pago)
+            pedido.copy(pago = novoPago, concluidoEm = concluidoEm)
         )
     }
 
     // Toque em PARA FAZER / ENTREGUE: inverte.
     fun alternarEntregue(pedido: Pedido) = executar {
+        val novoEntregue = !pedido.entregue
+        val concluidoEm = if (pedido.pago && novoEntregue) System.currentTimeMillis() else null
+
         banco.pedidoDao().atualizar(
-            pedido.copy(entregue = !pedido.entregue)
+            pedido.copy(entregue = novoEntregue, concluidoEm = concluidoEm)
         )
     }
 

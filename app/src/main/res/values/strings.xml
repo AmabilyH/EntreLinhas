@@ -64,6 +64,7 @@
     <string name="excluir_pedido_msg">Os materiais deste pedido voltam para o estoque.</string>
     <string name="estoque_insuficiente_msg">Estoque insuficiente de %1$s. Salvar mesmo assim?</string>
     <string name="salvar_mesmo_assim">Salvar mesmo assim</string>
+    <string name="enviar_whatsapp">Enviar mensagem no WhatsApp</string>
 
     <!-- Estoque -->
     <string name="novo_material">Material</string>

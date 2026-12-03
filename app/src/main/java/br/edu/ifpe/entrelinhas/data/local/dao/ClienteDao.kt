@@ -14,4 +14,7 @@ interface ClienteDao {
 
     @Query("SELECT * FROM Cliente ORDER BY nome")
     fun listar(): Flow<List<Cliente>>
+
+    @Query("SELECT * FROM Cliente WHERE id = :id")
+    suspend fun buscarPorId(id: Long): Cliente?
 }
