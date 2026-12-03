@@ -7,9 +7,17 @@ import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.statusBarsPadding
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
+import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.filled.Delete
+import androidx.compose.material.icons.filled.Edit
+import androidx.compose.material.icons.filled.ShoppingCart
+import androidx.compose.material3.AlertDialog
+import androidx.compose.material3.Icon
+import androidx.compose.material3.IconButton
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
@@ -20,6 +28,7 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.platform.LocalUriHandler
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontWeight
@@ -38,12 +47,12 @@ import br.edu.ifpe.entrelinhas.ui.navigation.NavTarget
 import br.edu.ifpe.entrelinhas.ui.navigation.TelaComBarra
 import br.edu.ifpe.entrelinhas.ui.navigation.irParaAba
 import br.edu.ifpe.entrelinhas.ui.theme.NegativoTexto
+import br.edu.ifpe.entrelinhas.ui.theme.PrimaryPurple
 import br.edu.ifpe.entrelinhas.ui.theme.TextoEscuro
 import br.edu.ifpe.entrelinhas.ui.theme.TextoSecundario
 import br.edu.ifpe.entrelinhas.ui.util.formatarQuantidade
 import br.edu.ifpe.entrelinhas.ui.util.formatarReais
 
-// Aba Estoque: materiais agrupados por tipo, com busca.
 @Composable
 fun TelaEstoque(
     navController: NavController,
@@ -52,11 +61,17 @@ fun TelaEstoque(
     val materiais by viewModel.materiais.collectAsState()
     val tipos by viewModel.tipos.collectAsState()
     val erro by viewModel.erro.collectAsState()
+    
     var mostrarNovo by remember { mutableStateOf(false) }
     var busca by remember { mutableStateOf("") }
+    
+    var materialParaEditar by remember { mutableStateOf<Material?>(null) }
+    var materialParaExcluir by remember { mutableStateOf<Material?>(null) }
     var materialDaCompra by remember { mutableStateOf<Material?>(null) }
+    
+    var linksParaEscolher by remember { mutableStateOf<List<String>?>(null) }
+    val uriHandler = LocalUriHandler.current
 
-    // Filtra por nome do material ou nome do tipo
     val filtrados = remember(materiais, tipos, busca) {
         val termo = busca.trim()
         if (termo.isEmpty()) {
@@ -70,7 +85,6 @@ fun TelaEstoque(
         }
     }
 
-    // Um grupo por tipo, só com os tipos que têm material
     val grupos = remember(filtrados, tipos) {
         tipos.mapNotNull { tipo ->
             val lista = filtrados.filter { it.tipoId == tipo.id }
@@ -143,17 +157,36 @@ fun TelaEstoque(
                 items(lista, key = { "material-${it.id}" }) { material ->
                     CartaoMaterial(
                         material = material,
-                        onNovaCompra = { materialDaCompra = material }
+                        onNovaCompra = { materialDaCompra = material },
+                        onEditar = { materialParaEditar = material },
+                        onExcluir = { materialParaExcluir = material },
+                        onAbrirLinks = { links ->
+                            if (links.size == 1) {
+                                try { uriHandler.openUri(links[0]) } catch (e: Exception) {}
+                            } else {
+                                linksParaEscolher = links
+                            }
+                        }
                     )
                 }
             }
         }
 
-        if (mostrarNovo) {
+        if (mostrarNovo || materialParaEditar != null) {
             NovoMaterialSheet(
                 tipos = tipos,
-                onFechar = { mostrarNovo = false },
-                onSalvar = { dados -> viewModel.salvarMaterial(dados) }
+                materialEdicao = materialParaEditar,
+                onFechar = { 
+                    mostrarNovo = false
+                    materialParaEditar = null
+                },
+                onSalvar = { dados -> 
+                    if (materialParaEditar != null) {
+                        viewModel.atualizarMaterial(materialParaEditar!!.id, dados)
+                    } else {
+                        viewModel.salvarMaterial(dados)
+                    }
+                }
             )
         }
 
@@ -166,12 +199,68 @@ fun TelaEstoque(
                 }
             )
         }
+
+        if (materialParaExcluir != null) {
+            AlertDialog(
+                onDismissRequest = { materialParaExcluir = null },
+                title = { Text(stringResource(R.string.excluir_material_titulo)) },
+                text = { Text(stringResource(R.string.excluir_material_msg, materialParaExcluir?.nome ?: "")) },
+                confirmButton = {
+                    TextButton(onClick = {
+                        materialParaExcluir?.let { viewModel.excluirMaterial(it) }
+                        materialParaExcluir = null
+                    }) {
+                        Text(stringResource(R.string.excluir), color = Color.Red)
+                    }
+                },
+                dismissButton = {
+                    TextButton(onClick = { materialParaExcluir = null }) {
+                        Text(stringResource(R.string.cancelar))
+                    }
+                }
+            )
+        }
+        
+        linksParaEscolher?.let { links ->
+            AlertDialog(
+                onDismissRequest = { linksParaEscolher = null },
+                title = { Text(stringResource(R.string.escolher_fornecedor_titulo)) },
+                text = {
+                    Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                        links.forEachIndexed { index, url ->
+                            TextButton(
+                                onClick = {
+                                    try { uriHandler.openUri(url) } catch (e: Exception) {}
+                                    linksParaEscolher = null
+                                },
+                                modifier = Modifier.fillMaxWidth()
+                            ) {
+                                Text(stringResource(R.string.loja_n, index + 1), color = PrimaryPurple)
+                            }
+                        }
+                    }
+                },
+                confirmButton = {
+                    TextButton(onClick = { linksParaEscolher = null }) {
+                        Text(stringResource(R.string.cancelar))
+                    }
+                }
+            )
+        }
     }
 }
 
 @Composable
-private fun CartaoMaterial(material: Material, onNovaCompra: () -> Unit) {
-    val uriHandler = LocalUriHandler.current
+private fun CartaoMaterial(
+    material: Material, 
+    onNovaCompra: () -> Unit,
+    onEditar: () -> Unit,
+    onExcluir: () -> Unit,
+    onAbrirLinks: (List<String>) -> Unit
+) {
+    val links = remember(material.links) { 
+        material.links?.split("|")?.filter { it.isNotBlank() } ?: emptyList() 
+    }
 
     Column(
         modifier = Modifier
@@ -209,19 +298,51 @@ private fun CartaoMaterial(material: Material, onNovaCompra: () -> Unit) {
             color = TextoSecundario
         )
 
-        Row(verticalAlignment = Alignment.CenterVertically) {
-            TextButton(onClick = onNovaCompra) {
-                Text("+ " + stringResource(R.string.estoque_nova_compra))
-            }
-            val link = material.linkLoja
-            if (link != null) {
-                TextButton(onClick = {
-                    try {
-                        uriHandler.openUri(link)
-                    } catch (e: Exception) {
-                        // link inválido ou sem navegador: ignora
+        Row(
+            verticalAlignment = Alignment.CenterVertically,
+            modifier = Modifier.fillMaxWidth(),
+            horizontalArrangement = Arrangement.SpaceBetween
+        ) {
+            Row(verticalAlignment = Alignment.CenterVertically) {
+                TextButton(
+                    onClick = onNovaCompra,
+                    contentPadding = PaddingValues(horizontal = 8.dp)
+                ) {
+                    Text("+ " + stringResource(R.string.estoque_nova_compra), color = PrimaryPurple)
+                }
+                
+                if (links.isNotEmpty()) {
+                    IconButton(
+                        onClick = { onAbrirLinks(links) },
+                        modifier = Modifier.size(36.dp)
+                    ) {
+                        Icon(
+                            Icons.Default.ShoppingCart,
+                            contentDescription = stringResource(R.string.estoque_carrinho),
+                            tint = PrimaryPurple,
+                            modifier = Modifier.size(22.dp)
+                        )
                     }
-                }) { Text(stringResource(R.string.estoque_onde_comprar)) }
+                }
+            }
+
+            Row {
+                IconButton(onClick = onEditar, modifier = Modifier.size(36.dp)) {
+                    Icon(
+                        Icons.Default.Edit,
+                        contentDescription = stringResource(R.string.editar),
+                        tint = TextoSecundario.copy(alpha = 0.6f),
+                        modifier = Modifier.size(20.dp)
+                    )
+                }
+                IconButton(onClick = onExcluir, modifier = Modifier.size(36.dp)) {
+                    Icon(
+                        Icons.Default.Delete,
+                        contentDescription = stringResource(R.string.excluir),
+                        tint = TextoSecundario.copy(alpha = 0.6f),
+                        modifier = Modifier.size(20.dp)
+                    )
+                }
             }
         }
     }

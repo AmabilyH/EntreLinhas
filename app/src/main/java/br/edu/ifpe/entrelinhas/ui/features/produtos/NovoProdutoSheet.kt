@@ -4,7 +4,6 @@ import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Row
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
-import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
@@ -43,9 +42,18 @@ fun NovoProdutoSheet(
     onFechar: () -> Unit,
     onSalvar: (String, Long, Long, List<ProdutoMaterial>) -> Unit
 ) {
-    var nome by remember { mutableStateOf(produtoEdicao?.nome ?: "") }
-    var categoria by remember { mutableStateOf<Categoria?>(null) }
-    var preco by remember { 
+    // Usamos o produtoEdicao como chave para resetar o estado quando mudar o item editado
+    var nome by remember(produtoEdicao) { mutableStateOf(produtoEdicao?.nome ?: "") }
+    var categoria by remember(produtoEdicao, categorias, categoriaInicial) { 
+        mutableStateOf(
+            if (produtoEdicao != null) {
+                categorias.find { it.id == produtoEdicao.categoriaId }
+            } else {
+                categoriaInicial
+            }
+        ) 
+    }
+    var preco by remember(produtoEdicao) { 
         mutableStateOf(
             if (produtoEdicao != null) {
                 formatarReais(produtoEdicao.preco).replace("R$", "").trim()
@@ -53,7 +61,7 @@ fun NovoProdutoSheet(
         ) 
     }
 
-    var usados by remember { mutableStateOf(materiaisEdicao) }
+    var usados by remember(materiaisEdicao) { mutableStateOf(materiaisEdicao) }
     var materialEscolhido by remember { mutableStateOf<Material?>(null) }
     var quantidade by remember { mutableStateOf("") }
 
@@ -62,16 +70,6 @@ fun NovoProdutoSheet(
     val msgCategoria = stringResource(R.string.erro_categoria_produto)
     val msgValor = stringResource(R.string.erro_valor_invalido)
     val msgMaterial = stringResource(R.string.erro_material_obrigatorio)
-
-    LaunchedEffect(categorias, categoriaInicial, produtoEdicao) {
-        if (categoria == null) {
-            categoria = if (produtoEdicao != null) {
-                categorias.find { it.id == produtoEdicao.categoriaId }
-            } else {
-                categoriaInicial
-            }
-        }
-    }
 
     FolhaFormulario(
         titulo = if (produtoEdicao == null) stringResource(R.string.produto_dialog_titulo) else stringResource(R.string.produto_dialog_titulo_editar),
@@ -201,30 +199,16 @@ fun NovoProdutoSheet(
                 val centavos = if (categoria?.precoCombinado == true && preco.isBlank()) 0L else reaisParaCentavos(preco)
                 val escolhida = categoria
 
-                val digitado = materialEscolhido?.let { m ->
-                    val valor = quantidade.trim().replace(",", ".").toDoubleOrNull()
-                    if (valor != null && valor > 0.0) {
-                        ProdutoMaterial(produtoId = produtoEdicao?.id ?: 0, materialId = m.id, quantidadePorUnidade = valor)
-                    } else {
-                        null
-                    }
-                }
-                val materiaisFinais = if (digitado != null) {
-                    usados.filter { it.materialId != digitado.materialId } + digitado
-                } else {
-                    usados
-                }
-
                 if (nome.isBlank()) {
                     erro = msgNome
                 } else if (escolhida == null) {
                     erro = msgCategoria
                 } else if (centavos == null || centavos < 0) {
                     erro = msgValor
-                } else if (materiaisFinais.isEmpty()) {
+                } else if (usados.isEmpty()) {
                     erro = msgMaterial
                 } else {
-                    onSalvar(nome.trim(), escolhida.id, centavos, materiaisFinais)
+                    onSalvar(nome.trim(), escolhida.id, centavos, usados)
                     onFechar()
                 }
             }

@@ -1,6 +1,7 @@
 package br.edu.ifpe.entrelinhas.ui.features.produtos
 
 import android.app.Application
+import android.util.Log
 import androidx.room.withTransaction
 import br.edu.ifpe.entrelinhas.data.local.entity.Material
 import br.edu.ifpe.entrelinhas.data.local.entity.ProdutoMaterial
@@ -86,6 +87,7 @@ class ProdutosViewModel(application: Application) : AndroidViewModel(application
                 _erro.value = false
             } catch (e: Exception) {
                 _erro.value = true
+                Log.e("ProdutosViewModel", "Erro na operação do banco", e)
             }
         }
     }
