@@ -16,9 +16,18 @@ import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.SharingStarted
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.catch
+import kotlinx.coroutines.flow.combine
 import kotlinx.coroutines.flow.stateIn
 import kotlinx.coroutines.launch
 import java.util.concurrent.TimeUnit
+
+enum class FiltroPedido {
+    TODOS, PAGOS, NAO_PAGOS, ENTREGUES, PARA_FAZER
+}
+
+enum class OrdemPedido {
+    ANTIGOS, RECENTES, ALFABETICA, MAIORES, MENORES
+}
 
 // Pedido que está esperando a confirmação da usuária porque falta material no estoque.
 data class PedidoPendente(
@@ -34,10 +43,35 @@ class PedidosViewModel(application: Application) : AndroidViewModel(application)
     private val _erro = MutableStateFlow(false)
     val erro: StateFlow<Boolean> = _erro
 
-    // Se a leitura do banco falhar, a tela mostra a lista vazia.
-    val pedidos: StateFlow<List<PedidoComItens>> = banco.pedidoDao().listarComItens()
+    private val _filtro = MutableStateFlow(FiltroPedido.TODOS)
+    val filtro: StateFlow<FiltroPedido> = _filtro
+
+    private val _ordem = MutableStateFlow(OrdemPedido.ANTIGOS)
+    val ordem: StateFlow<OrdemPedido> = _ordem
+
+    // Lista base vinda do banco (não arquivados)
+    private val _pedidosBase = banco.pedidoDao().listarComItens()
         .catch { emit(emptyList()) }
-        .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), emptyList())
+
+    // Aplica o filtro e a ordenação em cima da lista base.
+    val pedidos: StateFlow<List<PedidoComItens>> = combine(_pedidosBase, _filtro, _ordem) { lista, f, o ->
+        val filtrada = when (f) {
+            FiltroPedido.TODOS -> lista
+            FiltroPedido.PAGOS -> lista.filter { it.pedido.pago }
+            FiltroPedido.NAO_PAGOS -> lista.filter { !it.pedido.pago }
+            FiltroPedido.ENTREGUES -> lista.filter { it.pedido.entregue }
+            FiltroPedido.PARA_FAZER -> lista.filter { !it.pedido.entregue }
+        }
+
+        when (o) {
+            OrdemPedido.ANTIGOS -> filtrada.sortedBy { it.pedido.data }
+            OrdemPedido.RECENTES -> filtrada.sortedByDescending { it.pedido.data }
+            OrdemPedido.ALFABETICA -> filtrada.sortedBy { it.pedido.nomeCliente.lowercase() }
+            OrdemPedido.MAIORES -> filtrada.sortedByDescending { it.pedido.total }
+            OrdemPedido.MENORES -> filtrada.sortedBy { it.pedido.total }
+        }
+    }
+    .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), emptyList())
 
     val abertos: StateFlow<Int> = banco.pedidoDao().contarAbertos()
         .catch { emit(0) }
@@ -66,6 +100,14 @@ class PedidosViewModel(application: Application) : AndroidViewModel(application)
 
     init {
         arquivarPedidosAntigos()
+    }
+
+    fun setFiltro(novo: FiltroPedido) {
+        _filtro.value = novo
+    }
+
+    fun setOrdem(nova: OrdemPedido) {
+        _ordem.value = nova
     }
 
     private fun arquivarPedidosAntigos() {

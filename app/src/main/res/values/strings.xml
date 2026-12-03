@@ -66,6 +66,20 @@
     <string name="salvar_mesmo_assim">Salvar mesmo assim</string>
     <string name="enviar_whatsapp">Enviar mensagem no WhatsApp</string>
 
+    <!-- Filtros e Ordenação -->
+    <string name="filtro_todos">Todos</string>
+    <string name="filtro_pagos">Pagos</string>
+    <string name="filtro_nao_pagos">Não pagos</string>
+    <string name="filtro_entregues">Entregues</string>
+    <string name="filtro_para_fazer">Para fazer</string>
+    <string name="filtro_status_titulo">Filtrar por status</string>
+    <string name="filtro_ordem_titulo">Ordenar por</string>
+    <string name="ordem_antigos">Mais antigos</string>
+    <string name="ordem_recentes">Mais recentes</string>
+    <string name="ordem_alfabetica">Ordem alfabética (A-Z)</string>
+    <string name="ordem_maiores">Maiores pedidos</string>
+    <string name="ordem_menores">Menores pedidos</string>
+
     <!-- Estoque -->
     <string name="novo_material">Material</string>
     <string name="estoque_vazio">Nenhum material cadastrado ainda.</string>

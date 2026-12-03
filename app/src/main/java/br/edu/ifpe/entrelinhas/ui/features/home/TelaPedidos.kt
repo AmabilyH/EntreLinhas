@@ -25,15 +25,22 @@ import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.Send
 import androidx.compose.material.icons.filled.Add
 import androidx.compose.material.icons.filled.Delete
+import androidx.compose.material.icons.filled.FilterAlt
 import androidx.compose.material.icons.filled.Search
 import androidx.compose.material.icons.filled.Warning
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Button
 import androidx.compose.material3.ButtonDefaults
+import androidx.compose.material3.ExperimentalMaterial3Api
+import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
+import androidx.compose.material3.ModalBottomSheet
+import androidx.compose.material3.RadioButton
+import androidx.compose.material3.RadioButtonDefaults
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
+import androidx.compose.material3.rememberModalBottomSheetState
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
@@ -80,6 +87,7 @@ import java.util.Date
 import java.util.Locale
 
 // Tela principal (aba Pedidos).
+@OptIn(ExperimentalMaterial3Api::class)
 @Composable
 fun TelaPedidos(
     navController: NavController,
@@ -91,7 +99,11 @@ fun TelaPedidos(
     val produtos by viewModel.produtos.collectAsState()
     val categorias by viewModel.categorias.collectAsState()
     val clientes by viewModel.clientes.collectAsState()
+    val filtro by viewModel.filtro.collectAsState()
+    val ordem by viewModel.ordem.collectAsState()
+
     var mostrarNovoPedido by remember { mutableStateOf(false) }
+    var mostrarFiltros by remember { mutableStateOf(false) }
     var paraExcluir by remember { mutableStateOf<PedidoComItens?>(null) }
     val pendente by viewModel.pendente.collectAsState()
     val erro by viewModel.erro.collectAsState()
@@ -114,7 +126,6 @@ fun TelaPedidos(
         ) {
             item { Cabecalho(abertos = abertos) }
 
-
             if (erro) {
                 item {
                     Text(
@@ -125,18 +136,19 @@ fun TelaPedidos(
                 }
             }
 
-            // Valores provisórios em zero. A ligação ao banco é o RF12 (faturamento).
             item { CartaoFaturamento(ganho = 0L, gasto = 0L) }
 
             if (estoqueBaixo.isNotEmpty()) {
                 item { AvisoEstoqueBaixo(nomes = estoqueBaixo.map { it.nome }) }
             }
 
-            // Só visual por enquanto. A busca de verdade é o RF05.
             item { CampoBusca() }
 
             item {
-                TituloPedidos(onNovoPedido = { mostrarNovoPedido = true })
+                TituloPedidos(
+                    onNovoPedido = { mostrarNovoPedido = true },
+                    onAbrirFiltro = { mostrarFiltros = true }
+                )
             }
 
             if (pedidos.isEmpty()) {
@@ -150,6 +162,27 @@ fun TelaPedidos(
                         onExcluir = { paraExcluir = item }
                     )
                 }
+            }
+        }
+
+        if (mostrarFiltros) {
+            ModalBottomSheet(
+                onDismissRequest = { mostrarFiltros = false },
+                sheetState = rememberModalBottomSheetState(),
+                containerColor = Color.White
+            ) {
+                FiltrosConteudo(
+                    filtroAtual = filtro,
+                    ordemAtual = ordem,
+                    onFiltroSelecionado = { 
+                        viewModel.setFiltro(it)
+                        mostrarFiltros = false
+                    },
+                    onOrdemSelecionada = { 
+                        viewModel.setOrdem(it)
+                        mostrarFiltros = false
+                    }
+                )
             }
         }
 
@@ -209,6 +242,88 @@ fun TelaPedidos(
             )
         }
 
+    }
+}
+
+@Composable
+private fun FiltrosConteudo(
+    filtroAtual: FiltroPedido,
+    ordemAtual: OrdemPedido,
+    onFiltroSelecionado: (FiltroPedido) -> Unit,
+    onOrdemSelecionada: (OrdemPedido) -> Unit
+) {
+    Column(
+        modifier = Modifier
+            .fillMaxWidth()
+            .padding(bottom = 32.dp, start = 24.dp, end = 24.dp),
+        verticalArrangement = Arrangement.spacedBy(16.dp)
+    ) {
+        Text(
+            text = stringResource(R.string.filtro_status_titulo),
+            fontSize = 18.sp,
+            fontWeight = FontWeight.Bold,
+            color = TextoEscuro
+        )
+        
+        Column {
+            FiltroPedido.entries.forEach { op ->
+                ItemSelecao(
+                    texto = when(op) {
+                        FiltroPedido.TODOS -> stringResource(R.string.filtro_todos)
+                        FiltroPedido.PAGOS -> stringResource(R.string.filtro_pagos)
+                        FiltroPedido.NAO_PAGOS -> stringResource(R.string.filtro_nao_pagos)
+                        FiltroPedido.ENTREGUES -> stringResource(R.string.filtro_entregues)
+                        FiltroPedido.PARA_FAZER -> stringResource(R.string.filtro_para_fazer)
+                    },
+                    selecionado = filtroAtual == op,
+                    onClick = { onFiltroSelecionado(op) }
+                )
+            }
+        }
+
+        HorizontalDivider(modifier = Modifier.padding(vertical = 8.dp), color = ChipNeutroFundo)
+
+        Text(
+            text = stringResource(R.string.filtro_ordem_titulo),
+            fontSize = 18.sp,
+            fontWeight = FontWeight.Bold,
+            color = TextoEscuro
+        )
+
+        Column {
+            OrdemPedido.entries.forEach { op ->
+                ItemSelecao(
+                    texto = when(op) {
+                        OrdemPedido.ANTIGOS -> stringResource(R.string.ordem_antigos)
+                        OrdemPedido.RECENTES -> stringResource(R.string.ordem_recentes)
+                        OrdemPedido.ALFABETICA -> stringResource(R.string.ordem_alfabetica)
+                        OrdemPedido.MAIORES -> stringResource(R.string.ordem_maiores)
+                        OrdemPedido.MENORES -> stringResource(R.string.ordem_menores)
+                    },
+                    selecionado = ordemAtual == op,
+                    onClick = { onOrdemSelecionada(op) }
+                )
+            }
+        }
+    }
+}
+
+@Composable
+private fun ItemSelecao(texto: String, selecionado: Boolean, onClick: () -> Unit) {
+    Row(
+        modifier = Modifier
+            .fillMaxWidth()
+            .clickable(onClick = onClick)
+            .padding(vertical = 8.dp),
+        verticalAlignment = Alignment.CenterVertically,
+        horizontalArrangement = Arrangement.spacedBy(8.dp)
+    ) {
+        RadioButton(
+            selected = selecionado,
+            onClick = null,
+            colors = RadioButtonDefaults.colors(selectedColor = PrimaryPurple)
+        )
+        Text(text = texto, fontSize = 16.sp, color = if (selecionado) TextoEscuro else TextoSecundario)
     }
 }
 
@@ -401,18 +516,28 @@ private fun CampoBusca() {
 }
 
 @Composable
-private fun TituloPedidos(onNovoPedido: () -> Unit) {
+private fun TituloPedidos(onNovoPedido: () -> Unit, onAbrirFiltro: () -> Unit) {
     Row(
         modifier = Modifier.fillMaxWidth(),
         horizontalArrangement = Arrangement.SpaceBetween,
         verticalAlignment = Alignment.CenterVertically
     ) {
-        Text(
-            text = stringResource(R.string.pedidos_titulo),
-            fontSize = 24.sp,
-            fontWeight = FontWeight.Bold,
-            color = TextoEscuro
-        )
+        Row(verticalAlignment = Alignment.CenterVertically) {
+            Text(
+                text = stringResource(R.string.pedidos_titulo),
+                fontSize = 24.sp,
+                fontWeight = FontWeight.Bold,
+                color = TextoEscuro
+            )
+            IconButton(onClick = onAbrirFiltro) {
+                Icon(
+                    imageVector = Icons.Default.FilterAlt,
+                    contentDescription = "Filtro",
+                    tint = TextoSecundario
+                )
+            }
+        }
+
         Button(
             onClick = onNovoPedido,
             colors = ButtonDefaults.buttonColors(containerColor = PrimaryPurple)
