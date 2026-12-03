@@ -4,6 +4,7 @@ import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Row
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
@@ -16,6 +17,7 @@ import androidx.compose.ui.unit.sp
 import br.edu.ifpe.entrelinhas.R
 import br.edu.ifpe.entrelinhas.data.local.entity.Categoria
 import br.edu.ifpe.entrelinhas.data.local.entity.Material
+import br.edu.ifpe.entrelinhas.data.local.entity.Produto
 import br.edu.ifpe.entrelinhas.data.local.entity.ProdutoMaterial
 import br.edu.ifpe.entrelinhas.ui.features.components.Bloco
 import br.edu.ifpe.entrelinhas.ui.features.components.BotaoPrincipal
@@ -28,6 +30,7 @@ import br.edu.ifpe.entrelinhas.ui.features.components.Seletor
 import br.edu.ifpe.entrelinhas.ui.theme.NegativoTexto
 import br.edu.ifpe.entrelinhas.ui.theme.TextoSecundario
 import br.edu.ifpe.entrelinhas.ui.util.formatarQuantidade
+import br.edu.ifpe.entrelinhas.ui.util.formatarReais
 import br.edu.ifpe.entrelinhas.ui.util.reaisParaCentavos
 
 @Composable
@@ -35,14 +38,22 @@ fun NovoProdutoSheet(
     categorias: List<Categoria>,
     materiais: List<Material>,
     categoriaInicial: Categoria? = null,
+    produtoEdicao: Produto? = null,
+    materiaisEdicao: List<ProdutoMaterial> = emptyList(),
     onFechar: () -> Unit,
     onSalvar: (String, Long, Long, List<ProdutoMaterial>) -> Unit
 ) {
-    var nome by remember { mutableStateOf("") }
-    var categoria by remember { mutableStateOf<Categoria?>(categoriaInicial) }
-    var preco by remember { mutableStateOf("") }
+    var nome by remember { mutableStateOf(produtoEdicao?.nome ?: "") }
+    var categoria by remember { mutableStateOf<Categoria?>(null) }
+    var preco by remember { 
+        mutableStateOf(
+            if (produtoEdicao != null) {
+                formatarReais(produtoEdicao.preco).replace("R$", "").trim()
+            } else ""
+        ) 
+    }
 
-    var usados by remember { mutableStateOf(listOf<ProdutoMaterial>()) }
+    var usados by remember { mutableStateOf(materiaisEdicao) }
     var materialEscolhido by remember { mutableStateOf<Material?>(null) }
     var quantidade by remember { mutableStateOf("") }
 
@@ -52,8 +63,18 @@ fun NovoProdutoSheet(
     val msgValor = stringResource(R.string.erro_valor_invalido)
     val msgMaterial = stringResource(R.string.erro_material_obrigatorio)
 
+    LaunchedEffect(categorias, categoriaInicial, produtoEdicao) {
+        if (categoria == null) {
+            categoria = if (produtoEdicao != null) {
+                categorias.find { it.id == produtoEdicao.categoriaId }
+            } else {
+                categoriaInicial
+            }
+        }
+    }
+
     FolhaFormulario(
-        titulo = stringResource(R.string.produto_dialog_titulo),
+        titulo = if (produtoEdicao == null) stringResource(R.string.produto_dialog_titulo) else stringResource(R.string.produto_dialog_titulo_editar),
         onFechar = onFechar
     ) {
         Bloco(stringResource(R.string.produto_nome)) {
@@ -80,8 +101,6 @@ fun NovoProdutoSheet(
                     }
                 )
             }
-            // Se a categoria for de preço combinado, o campo de preço fica opcional ou 0.
-            // Para simplificar, deixamos ela digitar se quiser, mas no faturamento o RF12 cuidará.
             Bloco(stringResource(R.string.produto_preco), Modifier.weight(1f)) {
                 Campo(
                     valor = preco,
@@ -150,7 +169,7 @@ fun NovoProdutoSheet(
                     if (escolhido != null && valor != null && valor > 0.0) {
                         usados = usados.filter { it.materialId != escolhido.id } +
                                 ProdutoMaterial(
-                                    produtoId = 0,
+                                    produtoId = produtoEdicao?.id ?: 0,
                                     materialId = escolhido.id,
                                     quantidadePorUnidade = valor
                                 )
@@ -185,7 +204,7 @@ fun NovoProdutoSheet(
                 val digitado = materialEscolhido?.let { m ->
                     val valor = quantidade.trim().replace(",", ".").toDoubleOrNull()
                     if (valor != null && valor > 0.0) {
-                        ProdutoMaterial(produtoId = 0, materialId = m.id, quantidadePorUnidade = valor)
+                        ProdutoMaterial(produtoId = produtoEdicao?.id ?: 0, materialId = m.id, quantidadePorUnidade = valor)
                     } else {
                         null
                     }
