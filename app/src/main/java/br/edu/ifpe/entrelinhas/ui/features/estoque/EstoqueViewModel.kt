@@ -1,6 +1,7 @@
 package br.edu.ifpe.entrelinhas.ui.features.estoque
 
 import android.app.Application
+import android.util.Log
 import androidx.lifecycle.AndroidViewModel
 import androidx.lifecycle.viewModelScope
 import androidx.room.withTransaction
@@ -28,11 +29,9 @@ class EstoqueViewModel(application: Application) : AndroidViewModel(application)
         .catch { emit(emptyList()) }
         .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), emptyList())
 
-    // true quando alguma operação no banco falhou (a tela mostra a mensagem)
     private val _erro = MutableStateFlow(false)
     val erro: StateFlow<Boolean> = _erro
 
-    // Grava o material. Se for um tipo novo, cria o tipo junto, na mesma transação.
     fun salvarMaterial(dados: NovoMaterialDados) = executar {
         banco.withTransaction {
             val tipoId = dados.tipoId
@@ -45,18 +44,49 @@ class EstoqueViewModel(application: Application) : AndroidViewModel(application)
                     quantidade = dados.quantidade,
                     avisarEm = dados.avisarEm,
                     custoUnidade = dados.custoUnidade,
-                    linkLoja = dados.linkLoja
+                    links = dados.links.joinToString("|")
                 )
             )
         }
     }
 
-    // Registra uma compra: soma ao estoque, atualiza o custo por unidade e guarda o gasto.
-    // valorPago é o total pago, em centavos.
+    fun atualizarMaterial(id: Long, dados: NovoMaterialDados) = executar {
+        banco.withTransaction {
+            val tipoId = dados.tipoId
+                ?: banco.tipoMaterialDao().inserir(TipoMaterial(nome = dados.novoTipoNome.orEmpty()))
+            
+            val atual = banco.materialDao().buscarPorId(id)
+            if (atual != null) {
+                banco.materialDao().atualizar(
+                    atual.copy(
+                        nome = dados.nome,
+                        tipoId = tipoId,
+                        unidade = dados.unidade,
+                        quantidade = dados.quantidade,
+                        avisarEm = dados.avisarEm,
+                        custoUnidade = dados.custoUnidade,
+                        links = dados.links.joinToString("|")
+                    )
+                )
+            }
+        }
+    }
+
+    fun excluirMaterial(material: Material) = executar {
+        banco.materialDao().excluir(material)
+    }
+
     fun registrarCompra(materialId: Long, quantidade: Double, valorPago: Long) = executar {
         banco.withTransaction {
             val atual = banco.materialDao().buscarPorId(materialId) ?: return@withTransaction
-            val custo = if (quantidade > 0) (valorPago / quantidade).roundToLong() else atual.custoUnidade
+            
+            val novaQuantidade = atual.quantidade + quantidade
+            val custo = if (novaQuantidade > 0) {
+                val valorTotalAtual = atual.quantidade * atual.custoUnidade
+                ((valorTotalAtual + valorPago) / novaQuantidade).roundToLong()
+            } else {
+                atual.custoUnidade
+            }
 
             banco.compraMaterialDao().inserir(
                 CompraMaterial(
@@ -67,12 +97,11 @@ class EstoqueViewModel(application: Application) : AndroidViewModel(application)
                 )
             )
             banco.materialDao().atualizar(
-                atual.copy(quantidade = atual.quantidade + quantidade, custoUnidade = custo)
+                atual.copy(quantidade = novaQuantidade, custoUnidade = custo)
             )
         }
     }
 
-    // Toda operação no banco passa por aqui: se falhar, o app não fecha.
     private fun executar(acao: suspend () -> Unit) {
         viewModelScope.launch {
             try {
@@ -80,6 +109,7 @@ class EstoqueViewModel(application: Application) : AndroidViewModel(application)
                 _erro.value = false
             } catch (e: Exception) {
                 _erro.value = true
+                Log.e("EstoqueViewModel", "Erro no banco", e)
             }
         }
     }

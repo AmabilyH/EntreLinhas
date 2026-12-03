@@ -69,6 +69,7 @@
     <string name="novo_material">Material</string>
     <string name="estoque_vazio">Nenhum material cadastrado ainda.</string>
     <string name="material_dialog_titulo">Novo material</string>
+    <string name="material_dialog_titulo_editar">Editar material</string>
     <string name="material_nome">Nome</string>
     <string name="material_nome_dica">Ex.: Botão 25 mm (par)</string>
     <string name="material_unidade">Unidade</string>
@@ -77,7 +78,9 @@
     <string name="material_valor_pago">Valor pago</string>
     <string name="material_custo_calculado">Custo por unidade: %1$s</string>
     <string name="material_custo_sem_quantidade">Informe a quantidade para calcular o custo por unidade.</string>
-    <string name="material_link">Link da loja</string>
+    <string name="material_links_titulo">Fornecedores (até 10 links)</string>
+    <string name="material_link_dica">Cole o link aqui (https://...)</string>
+    <string name="material_add_link">+ Adicionar outro link</string>
     <string name="material_salvar">Salvar material</string>
     <string name="erro_nome_material">Dê um nome ao material.</string>
     <string name="material_tipo">Tipo de material</string>
@@ -102,6 +105,11 @@
     <string name="comprar_mais">Comprar mais</string>
     <string name="estoque_baixo">Estoque baixo:</string>
     <string name="busca_dica">Pesquisar por nome ou data...</string>
+    <string name="excluir_material_titulo">Excluir material?</string>
+    <string name="excluir_material_msg">Tem certeza que deseja excluir o material %1$s? Isso pode afetar produtos que o utilizam.</string>
+    <string name="estoque_carrinho">Comprar na loja</string>
+    <string name="escolher_fornecedor_titulo">Escolher fornecedor</string>
+    <string name="loja_n">Loja %1$d</string>
 
     <!-- Cadastro Produto -->
     <string name="novo_produto">Produto</string>

@@ -12,13 +12,13 @@ import androidx.room.Index
             entity = Produto::class,
             parentColumns = ["id"],
             childColumns = ["produtoId"],
-            onDelete = ForeignKey.Companion.CASCADE
+            onDelete = ForeignKey.CASCADE
         ),
         ForeignKey(
             entity = Material::class,
             parentColumns = ["id"],
             childColumns = ["materialId"],
-            onDelete = ForeignKey.Companion.RESTRICT
+            onDelete = ForeignKey.CASCADE
         )
     ],
     indices = [Index("materialId")]
@@ -26,5 +26,5 @@ import androidx.room.Index
 data class ProdutoMaterial(
     val produtoId: Long,
     val materialId: Long,
-    val quantidadePorUnidade: Double // quanto do material 1 unidade do produto usa (ex.: 1 broche usa 1 botão = 1.0)
+    val quantidadePorUnidade: Double
 )

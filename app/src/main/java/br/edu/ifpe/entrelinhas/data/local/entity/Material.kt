@@ -26,5 +26,5 @@ data class Material(
     val quantidade: Double,
     val avisarEm: Double,
     val custoUnidade: Long,
-    val linkLoja: String? = null
+    val links: String? = null // Links separados por "|"
 )
