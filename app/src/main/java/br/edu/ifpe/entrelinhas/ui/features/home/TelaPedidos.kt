@@ -111,6 +111,7 @@ fun TelaPedidos(
     var mostrarNovoPedido by remember { mutableStateOf(false) }
     var mostrarFiltros by remember { mutableStateOf(false) }
     var paraExcluir by remember { mutableStateOf<PedidoComItens?>(null) }
+    var paraLembrar by remember { mutableStateOf<Long?>(null) }
     val pendente by viewModel.pendente.collectAsState()
     val erro by viewModel.erro.collectAsState()
 
@@ -169,7 +170,13 @@ fun TelaPedidos(
                     CartaoPedido(
                         item = item,
                         onAlternarPago = { viewModel.alternarPago(item.pedido) },
-                        onAlternarEntregue = { viewModel.alternarEntregue(item.pedido) },
+                        onAlternarEntregue = {
+                            val vaiEntregar = !item.pedido.entregue
+                            val semPagar = !item.pedido.pago
+                            viewModel.alternarEntregue(item.pedido)
+                            // Entregou e ainda não recebeu: pergunta se quer ser lembrada de cobrar
+                            if (vaiEntregar && semPagar) paraLembrar = item.pedido.id
+                        },
                         onExcluir = { paraExcluir = item }
                     )
                 }
@@ -250,6 +257,13 @@ fun TelaPedidos(
                         Text(stringResource(R.string.cancelar))
                     }
                 }
+            )
+        }
+
+        paraLembrar?.let { pedidoId ->
+            PrazoCobrancaDialog(
+                onConfirmar = { dias -> viewModel.definirLembrete(pedidoId, dias) },
+                onFechar = { paraLembrar = null }
             )
         }
 
