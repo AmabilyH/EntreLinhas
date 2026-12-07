@@ -124,6 +124,12 @@ class PedidosViewModel(application: Application) : AndroidViewModel(application)
         .catch { emit(emptyList()) }
         .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), emptyList())
 
+    // Pedidos entregues, ainda não pagos, cujo prazo de cobrança venceu (conferido ao abrir o app)
+    val cobrancas: StateFlow<List<Pedido>> =
+        banco.pedidoDao().listarCobrancasVencidas(System.currentTimeMillis())
+            .catch { emit(emptyList()) }
+            .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), emptyList())
+
     // Preenchido quando falta material: a tela mostra a pergunta "Salvar mesmo assim?"
     private val _pendente = MutableStateFlow<PedidoPendente?>(null)
     val pendente: StateFlow<PedidoPendente?> = _pendente
