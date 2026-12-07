@@ -70,6 +70,8 @@ import androidx.navigation.NavController
 import br.edu.ifpe.entrelinhas.R
 import br.edu.ifpe.entrelinhas.model.PedidoComItens
 import br.edu.ifpe.entrelinhas.ui.features.components.cartao
+import br.edu.ifpe.entrelinhas.ui.features.login.DialogoConta
+import br.edu.ifpe.entrelinhas.ui.features.login.LoginViewModel
 import br.edu.ifpe.entrelinhas.ui.navigation.EspacoBarraInferior
 import br.edu.ifpe.entrelinhas.ui.navigation.NavTarget
 import br.edu.ifpe.entrelinhas.ui.navigation.TelaComBarra
@@ -110,6 +112,9 @@ fun TelaPedidos(
     val busca by viewModel.busca.collectAsState()
 
     var mostrarNovoPedido by remember { mutableStateOf(false) }
+    val loginViewModel: LoginViewModel = viewModel()
+    val contexto = LocalContext.current
+    var mostrarConta by remember { mutableStateOf(false) }
     var mostrarFiltros by remember { mutableStateOf(false) }
     var paraExcluir by remember { mutableStateOf<PedidoComItens?>(null) }
     var paraLembrar by remember { mutableStateOf<Long?>(null) }
@@ -132,7 +137,7 @@ fun TelaPedidos(
             ),
             verticalArrangement = Arrangement.spacedBy(14.dp)
         ) {
-            item { Cabecalho(abertos = abertos) }
+            item { Cabecalho(abertos = abertos, onConta = { mostrarConta = true }) }
 
             if (erro) {
                 item {
@@ -278,6 +283,20 @@ fun TelaPedidos(
             )
         }
 
+        if (mostrarConta) {
+            DialogoConta(
+                email = loginViewModel.email,
+                onSair = {
+                    mostrarConta = false
+                    loginViewModel.sair(contexto) {
+                        navController.navigate(NavTarget.Login.route) {
+                            popUpTo(NavTarget.Home.route) { inclusive = true }
+                        }
+                    }
+                },
+                onFechar = { mostrarConta = false }
+            )
+        }
     }
 }
 
@@ -364,7 +383,7 @@ private fun ItemSelecao(texto: String, selecionado: Boolean, onClick: () -> Unit
 }
 
 @Composable
-private fun Cabecalho(abertos: Int) {
+private fun Cabecalho(abertos: Int, onConta: () -> Unit) {
     Row(
         modifier = Modifier.fillMaxWidth(),
         verticalAlignment = Alignment.CenterVertically
@@ -375,6 +394,7 @@ private fun Cabecalho(abertos: Int) {
             modifier = Modifier
                 .size(52.dp)
                 .clip(CircleShape)
+                .clickable(onClick = onConta)
         )
 
         Column(

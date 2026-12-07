@@ -35,4 +35,17 @@ class LoginViewModel(application: Application) : AndroidViewModel(application) {
             _carregando.value = false
         }
     }
+
+    // E-mail da conta logada (para mostrar na caixinha "Sua conta")
+    val email: String?
+        get() = repositorio.usuarioAtual?.email
+
+    // Sai da conta; quando terminar, chama aoTerminar (a tela volta para o login).
+    fun sair(contexto: Context, aoTerminar: () -> Unit) {
+        viewModelScope.launch {
+            repositorio.sair(contexto)
+            _logado.value = false
+            aoTerminar()
+        }
+    }
 }

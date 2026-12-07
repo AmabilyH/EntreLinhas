@@ -24,6 +24,9 @@
     <string name="login_botao">Entrar com Google</string>
     <string name="login_carregando">Entrando…</string>
     <string name="login_erro">Não foi possível entrar. Tente de novo.</string>
+    <string name="conta_titulo">Sua conta</string>
+    <string name="conta_sem_email">Conta Google</string>
+    <string name="conta_sair">Sair</string>
 
     <!-- UI ATELIÊ / PRODUTOS -->
     <string name="atelie_label">ATELIÊ</string>
