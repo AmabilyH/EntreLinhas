@@ -19,6 +19,9 @@ import kotlinx.coroutines.flow.catch
 import kotlinx.coroutines.flow.combine
 import kotlinx.coroutines.flow.stateIn
 import kotlinx.coroutines.launch
+import java.text.SimpleDateFormat
+import java.util.Date
+import java.util.Locale
 import java.util.concurrent.TimeUnit
 
 enum class FiltroPedido {
@@ -49,18 +52,44 @@ class PedidosViewModel(application: Application) : AndroidViewModel(application)
     private val _ordem = MutableStateFlow(OrdemPedido.ANTIGOS)
     val ordem: StateFlow<OrdemPedido> = _ordem
 
+    private val _busca = MutableStateFlow("")
+    val busca: StateFlow<String> = _busca
+
     // Lista base vinda do banco (não arquivados)
     private val _pedidosBase = banco.pedidoDao().listarComItens()
         .catch { emit(emptyList()) }
 
-    // Aplica o filtro e a ordenação em cima da lista base.
-    val pedidos: StateFlow<List<PedidoComItens>> = combine(_pedidosBase, _filtro, _ordem) { lista, f, o ->
-        val filtrada = when (f) {
-            FiltroPedido.TODOS -> lista
-            FiltroPedido.PAGOS -> lista.filter { it.pedido.pago }
-            FiltroPedido.NAO_PAGOS -> lista.filter { !it.pedido.pago }
-            FiltroPedido.ENTREGUES -> lista.filter { it.pedido.entregue }
-            FiltroPedido.PARA_FAZER -> lista.filter { !it.pedido.entregue }
+    // Aplica o filtro, busca e a ordenação em cima da lista base.
+    val pedidos: StateFlow<List<PedidoComItens>> = combine(_pedidosBase, _filtro, _ordem, _busca) { lista, f, o, b ->
+        val dateFormat = SimpleDateFormat("dd 'de' MMM", Locale.forLanguageTag("pt-BR"))
+        val dateFormatFull = SimpleDateFormat("dd/MM/yyyy", Locale.forLanguageTag("pt-BR"))
+        
+        val filtrada = lista.filter { item ->
+            // Filtro de status
+            val passaFiltro = when (f) {
+                FiltroPedido.TODOS -> true
+                FiltroPedido.PAGOS -> item.pedido.pago
+                FiltroPedido.NAO_PAGOS -> !item.pedido.pago
+                FiltroPedido.ENTREGUES -> item.pedido.entregue
+                FiltroPedido.PARA_FAZER -> !item.pedido.entregue
+            }
+            
+            // Filtro de busca (nome, data, observação e descrição dos itens)
+            val passaBusca = if (b.isBlank()) {
+                true
+            } else {
+                val query = b.lowercase()
+                val dataFormatada = dateFormat.format(Date(item.pedido.data)).lowercase()
+                val dataFormatadaFull = dateFormatFull.format(Date(item.pedido.data))
+                
+                item.pedido.nomeCliente.lowercase().contains(query) ||
+                (item.pedido.observacao?.lowercase()?.contains(query) ?: false) ||
+                dataFormatada.contains(query) ||
+                dataFormatadaFull.contains(query) ||
+                item.itens.any { it.descricao.lowercase().contains(query) }
+            }
+            
+            passaFiltro && passaBusca
         }
 
         when (o) {
@@ -108,6 +137,10 @@ class PedidosViewModel(application: Application) : AndroidViewModel(application)
 
     fun setOrdem(nova: OrdemPedido) {
         _ordem.value = nova
+    }
+
+    fun setBusca(nova: String) {
+        _busca.value = nova
     }
 
     private fun arquivarPedidosAntigos() {

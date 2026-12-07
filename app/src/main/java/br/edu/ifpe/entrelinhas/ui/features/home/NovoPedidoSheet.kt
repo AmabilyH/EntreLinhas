@@ -74,12 +74,11 @@ import java.util.Locale
 import java.util.TimeZone
 
 // Tudo o que o formulário entrega para o ViewModel gravar.
-// Os itens saem com pedidoId = 0; o ViewModel coloca o id certo ao gravar.
 data class NovoPedidoDados(
-    val clienteId: Long?,        // não nulo = cliente que já estava cadastrado
+    val clienteId: Long?,
     val nome: String,
     val telefone: String?,
-    val salvarCliente: Boolean,  // true = cadastrar essa pessoa para os próximos pedidos
+    val salvarCliente: Boolean,
     val dataMillis: Long,
     val observacao: String?,
     val itens: List<ItemPedido>
@@ -88,7 +87,6 @@ data class NovoPedidoDados(
 private val FormaCampo = RoundedCornerShape(20.dp)
 private val FundoCampo = Color.White.copy(alpha = 0.85f)
 
-// Folha que sobe de baixo para anotar um novo pedido.
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
 fun NovoPedidoSheet(
@@ -98,33 +96,72 @@ fun NovoPedidoSheet(
     onFechar: () -> Unit,
     onSalvar: (NovoPedidoDados) -> Unit
 ) {
-    // Cliente
-    var cliente by remember { mutableStateOf<Cliente?>(null) } // null = cliente novo
+    var cliente by remember { mutableStateOf<Cliente?>(null) }
     var nome by remember { mutableStateOf("") }
     var telefone by remember { mutableStateOf("") }
     var salvarCliente by remember { mutableStateOf(false) }
     var dataMillis by remember { mutableStateOf(System.currentTimeMillis()) }
     var mostrarCalendario by remember { mutableStateOf(false) }
 
-    // Item que está sendo montado
     var categoria by remember { mutableStateOf<Categoria?>(null) }
     var produto by remember { mutableStateOf<Produto?>(null) }
     var quantidade by remember { mutableStateOf("1") }
     var preco by remember { mutableStateOf("") }
     var descricao by remember { mutableStateOf("") }
 
-    // Pedido
     var itens by remember { mutableStateOf(listOf<ItemPedido>()) }
     var observacao by remember { mutableStateOf("") }
 
-    // Aparecem as categorias que têm produto e as de preço combinado (essas não precisam de produto)
     val categoriasDisponiveis = remember(produtos, categorias) {
         categorias.filter { c -> c.precoCombinado || produtos.any { it.categoriaId == c.id } }
     }
     val produtosDaCategoria = remember(produtos, categoria) {
         produtos.filter { it.categoriaId == categoria?.id }
     }
-    val total = itens.sumOf { it.quantidade * it.precoUnitario }
+
+    val itemPendente = remember(categoria, produto, quantidade, preco, descricao) {
+        val qtd = quantidade.toIntOrNull() ?: 0
+        if (qtd <= 0) return@remember null
+        
+        val combinado = categoria?.precoCombinado == true
+        if (combinado) {
+            val centavos = reaisParaCentavos(preco)
+            if (descricao.isNotBlank() && centavos != null && centavos > 0) {
+                ItemPedido(
+                    id = 0L,
+                    pedidoId = 0L,
+                    produtoId = null,
+                    descricao = descricao.trim(),
+                    quantidade = qtd,
+                    precoUnitario = centavos
+                )
+            } else null
+        } else {
+            val escolhido = produto
+            if (escolhido != null) {
+                ItemPedido(
+                    id = 0L,
+                    pedidoId = 0L,
+                    produtoId = escolhido.id,
+                    descricao = escolhido.nome,
+                    quantidade = qtd,
+                    precoUnitario = escolhido.preco
+                )
+            } else null
+        }
+    }
+    
+    val listaFinalItens = if (itemPendente != null) {
+        val jaExiste = itens.any { 
+            it.produtoId == itemPendente.produtoId && 
+            it.descricao == itemPendente.descricao &&
+            it.precoUnitario == itemPendente.precoUnitario &&
+            it.quantidade == itemPendente.quantidade
+        }
+        if (jaExiste) itens else itens + itemPendente
+    } else itens
+    
+    val total = listaFinalItens.sumOf { it.quantidade * it.precoUnitario }
 
     val formaFolha = RoundedCornerShape(topStart = 32.dp, topEnd = 32.dp)
     val formaCartao = RoundedCornerShape(28.dp)
@@ -152,7 +189,6 @@ fun NovoPedidoSheet(
                     .padding(horizontal = 20.dp, vertical = 12.dp),
                 verticalArrangement = Arrangement.spacedBy(14.dp)
             ) {
-                // Alça da folha
                 Box(
                     modifier = Modifier
                         .align(Alignment.CenterHorizontally)
@@ -162,7 +198,6 @@ fun NovoPedidoSheet(
                         .background(TextoSecundario.copy(alpha = 0.4f))
                 )
 
-                // Título e botão de fechar
                 Row(
                     modifier = Modifier.fillMaxWidth(),
                     verticalAlignment = Alignment.CenterVertically
@@ -183,7 +218,6 @@ fun NovoPedidoSheet(
                     }
                 }
 
-                // ---------- Cliente ----------
                 Bloco("Cliente") {
                     Seletor(
                         escolhido = cliente?.nome ?: "Cliente novo",
@@ -232,7 +266,6 @@ fun NovoPedidoSheet(
                     }
                 }
 
-                // ---------- Itens ----------
                 Column(
                     modifier = Modifier
                         .fillMaxWidth()
@@ -252,7 +285,6 @@ fun NovoPedidoSheet(
                         )
                     }
 
-                    // Passo 1: categoria (inclui as de preço combinado, que não têm produto)
                     Seletor(
                         escolhido = categoria?.nome,
                         dica = "Categoria",
@@ -263,22 +295,24 @@ fun NovoPedidoSheet(
                             produto = null
                             descricao = ""
                             preco = ""
+                            if (quantidade.isBlank() || quantidade == "0") quantidade = "1"
                         }
                     )
 
                     val combinado = categoria?.precoCombinado == true
 
-                    // Passo 2: produto (só depois da categoria, e só em categoria de preço fixo)
                     if (categoria != null && !combinado) {
                         Seletor(
                             escolhido = produto?.nome,
                             dica = "Produto",
                             opcoes = produtosDaCategoria.map { it.nome },
-                            onEscolher = { indice -> produto = produtosDaCategoria[indice] }
+                            onEscolher = { indice -> 
+                                produto = produtosDaCategoria[indice]
+                                if (quantidade.isBlank() || quantidade == "0") quantidade = "1"
+                            }
                         )
                     }
 
-                    // Preço combinado: ela descreve o pedido e digita o valor acordado
                     if (combinado) {
                         Bloco("Descrição") {
                             Campo(
@@ -289,7 +323,6 @@ fun NovoPedidoSheet(
                         }
                     }
 
-                    // Passo 3: quantidade, preço e botão
                     if (combinado || produto != null) {
                         Row(horizontalArrangement = Arrangement.spacedBy(12.dp)) {
                             Bloco("Quantidade", Modifier.weight(1f)) {
@@ -310,7 +343,6 @@ fun NovoPedidoSheet(
                                     )
                                 }
                             } else {
-                                // Preço fixo do produto: só aparece, não dá para editar
                                 Bloco("Preço do produto", Modifier.weight(1f)) {
                                     Text(
                                         text = formatarReais(produto?.preco ?: 0L),
@@ -329,47 +361,20 @@ fun NovoPedidoSheet(
                         BotaoPrincipal(
                             texto = "Adicionar item",
                             comMais = true,
-                            habilitado = !combinado || descricao.isNotBlank(),
+                            habilitado = !combinado || (descricao.isNotBlank() && (reaisParaCentavos(preco) ?: 0L) > 0),
                             onClick = {
-                                val qtd = quantidade.toIntOrNull()
-                                if (qtd != null && qtd > 0) {
-                                    if (combinado) {
-                                        val centavos = reaisParaCentavos(preco)
-                                        if (descricao.isNotBlank() && centavos != null && centavos > 0) {
-                                            itens = itens + ItemPedido(
-                                                pedidoId = 0,
-                                                produtoId = null,
-                                                descricao = descricao.trim(),
-                                                quantidade = qtd,
-                                                precoUnitario = centavos
-                                            )
-                                            descricao = ""
-                                            preco = ""
-                                            quantidade = "1"
-                                        }
-                                    } else {
-                                        val escolhido = produto
-                                        if (escolhido != null) {
-                                            // descricao e precoUnitario são copiados de propósito: se o preço
-                                            // do produto mudar depois, este pedido continua com o valor da época
-                                            itens = itens + ItemPedido(
-                                                pedidoId = 0,
-                                                produtoId = escolhido.id,
-                                                descricao = escolhido.nome,
-                                                quantidade = qtd,
-                                                precoUnitario = escolhido.preco
-                                            )
-                                            produto = null
-                                            quantidade = "1"
-                                        }
-                                    }
+                                if (itemPendente != null) {
+                                    itens = itens + itemPendente
+                                    produto = null
+                                    descricao = ""
+                                    preco = ""
+                                    quantidade = "1"
                                 }
                             }
                         )
                     }
                 }
 
-                // Itens já adicionados
                 itens.forEachIndexed { indice, item ->
                     Row(
                         modifier = Modifier
@@ -401,7 +406,6 @@ fun NovoPedidoSheet(
                     }
                 }
 
-                // ---------- Fechamento ----------
                 Bloco("Observação") {
                     Campo(
                         valor = observacao,
@@ -430,7 +434,7 @@ fun NovoPedidoSheet(
 
                 BotaoPrincipal(
                     texto = "Salvar pedido",
-                    habilitado = itens.isNotEmpty() && (cliente != null || nome.isNotBlank()),
+                    habilitado = listaFinalItens.isNotEmpty() && (cliente != null || nome.isNotBlank()),
                     onClick = {
                         val existente = cliente
                         onSalvar(
@@ -441,7 +445,7 @@ fun NovoPedidoSheet(
                                 salvarCliente = existente == null && salvarCliente,
                                 dataMillis = dataMillis,
                                 observacao = observacao.trim().ifBlank { null },
-                                itens = itens
+                                itens = listaFinalItens
                             )
                         )
                     }
@@ -471,9 +475,6 @@ fun NovoPedidoSheet(
     }
 }
 
-// ---------- Peças visuais do formulário ----------
-
-// Rótulo pequeno em maiúsculas, como no protótipo
 @Composable
 private fun Rotulo(texto: String, modifier: Modifier = Modifier) {
     Text(
@@ -486,7 +487,6 @@ private fun Rotulo(texto: String, modifier: Modifier = Modifier) {
     )
 }
 
-// Rótulo em cima, campo embaixo
 @Composable
 private fun Bloco(
     rotulo: String,
@@ -499,7 +499,6 @@ private fun Bloco(
     }
 }
 
-// Campo de texto branco e arredondado, sem contorno
 @Composable
 private fun Campo(
     valor: String,
@@ -534,7 +533,6 @@ private fun Campo(
     )
 }
 
-// Caixa que abre uma lista de opções. onEscolher recebe a posição da opção escolhida.
 @Composable
 private fun Seletor(
     escolhido: String?,
@@ -638,29 +636,23 @@ private fun BotaoPrincipal(
     }
 }
 
-// ---------- Funções de apoio ----------
-
-// 800 vira "8,00"
-private fun centavosParaTexto(centavos: Long): String =
-    String.format(Locale.forLanguageTag("pt-BR"), "%.2f", centavos / 100.0)
-
 private fun formatarDataCompleta(milissegundos: Long): String =
     SimpleDateFormat("dd/MM/yyyy", Locale.forLanguageTag("pt-BR")).format(Date(milissegundos))
 
-// O calendário trabalha em UTC. Sem converter, o dia escolhido apareceria um dia antes no Brasil.
 private fun localParaUtc(localMillis: Long): Long {
     val local = Calendar.getInstance().apply { timeInMillis = localMillis }
-    return Calendar.getInstance(TimeZone.getTimeZone("UTC")).apply {
+    val utc = Calendar.getInstance(TimeZone.getTimeZone("UTC")).apply {
         clear()
         set(local.get(Calendar.YEAR), local.get(Calendar.MONTH), local.get(Calendar.DAY_OF_MONTH))
-    }.timeInMillis
+    }
+    return utc.timeInMillis
 }
 
 private fun utcParaLocal(utcMillis: Long): Long {
     val utc = Calendar.getInstance(TimeZone.getTimeZone("UTC")).apply { timeInMillis = utcMillis }
-    return Calendar.getInstance().apply {
+    val local = Calendar.getInstance().apply {
         clear()
-        // meio-dia, para a data não escorregar por causa de horário de verão
         set(utc.get(Calendar.YEAR), utc.get(Calendar.MONTH), utc.get(Calendar.DAY_OF_MONTH), 12, 0)
-    }.timeInMillis
+    }
+    return local.timeInMillis
 }
