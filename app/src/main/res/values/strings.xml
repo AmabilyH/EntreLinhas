@@ -66,6 +66,16 @@
     <string name="salvar_mesmo_assim">Salvar mesmo assim</string>
     <string name="enviar_whatsapp">Enviar mensagem no WhatsApp</string>
 
+    <!-- Lembrete de Cobrança -->
+    <string name="lembrete_titulo">Lembrar de cobrar?</string>
+    <string name="lembrete_msg">Quer ser lembrada deste pedido depois de alguns dias?</string>
+    <string name="lembrete_outro">Outro número de dias</string>
+    <string name="lembrete_confirmar">Lembrar</string>
+    <string name="lembrete_nao">Não lembrar</string>
+    <string name="dias_1">1 dia</string>
+    <string name="dias_3">3 dias</string>
+    <string name="dias_7">7 dias</string>
+
     <!-- Filtros e Ordenação -->
     <string name="filtro_todos">Todos</string>
     <string name="filtro_pagos">Pagos</string>

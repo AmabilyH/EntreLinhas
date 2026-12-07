@@ -41,6 +41,7 @@ data class PedidoPendente(
 class PedidosViewModel(application: Application) : AndroidViewModel(application) {
 
     private val banco = AppDatabase.getInstance(application)
+    private val umDiaEmMilis = TimeUnit.DAYS.toMillis(1)
 
     // true quando alguma operação no banco falhou.
     private val _erro = MutableStateFlow(false)
@@ -141,18 +142,6 @@ class PedidosViewModel(application: Application) : AndroidViewModel(application)
 
     fun setBusca(nova: String) {
         _busca.value = nova
-    }
-
-    private fun arquivarPedidosAntigos() {
-        viewModelScope.launch {
-            try {
-                // Regra: 5 dias após a conclusão (pago e entregue).
-                val limite = System.currentTimeMillis() - TimeUnit.DAYS.toMillis(5)
-                banco.pedidoDao().arquivarConcluidosAntes(limite)
-            } catch (e: Exception) {
-                // Falha silenciosa no arquivamento automático
-            }
-        }
     }
 
     fun cancelarPendente() {
@@ -296,6 +285,26 @@ class PedidosViewModel(application: Application) : AndroidViewModel(application)
         banco.pedidoDao().atualizar(
             pedido.copy(entregue = novoEntregue, concluidoEm = concluidoEm)
         )
+    }
+
+    // Guarda o dia em que o app deve lembrar de cobrar (dias = null apaga o lembrete).
+    fun definirLembrete(pedidoId: Long, dias: Int?) = executar {
+        val atual = banco.pedidoDao().buscarPorId(pedidoId) ?: return@executar
+        banco.pedidoDao().atualizar(
+            atual.copy(lembrarEm = dias?.let { System.currentTimeMillis() + it * umDiaEmMilis })
+        )
+    }
+
+    private fun arquivarPedidosAntigos() {
+        viewModelScope.launch {
+            try {
+                // Regra: 5 dias após a conclusão (pago e entregue).
+                val limite = System.currentTimeMillis() - TimeUnit.DAYS.toMillis(5)
+                banco.pedidoDao().arquivarConcluidosAntes(limite)
+            } catch (e: Exception) {
+                // Falha silenciosa no arquivamento automático
+            }
+        }
     }
 
     // Exclui o pedido e devolve ao estoque o que ele gastou (RF16).
