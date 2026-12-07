@@ -19,6 +19,12 @@
         <item>Bora transformar linhas em histórias!</item>
     </string-array>
 
+    <!-- Login -->
+    <string name="login_explicacao">Entre com sua conta Google para guardar seus dados e usar o app em outro celular.</string>
+    <string name="login_botao">Entrar com Google</string>
+    <string name="login_carregando">Entrando…</string>
+    <string name="login_erro">Não foi possível entrar. Tente de novo.</string>
+
     <!-- UI ATELIÊ / PRODUTOS -->
     <string name="atelie_label">ATELIÊ</string>
     <string name="produtos_titulo">Produtos</string>
