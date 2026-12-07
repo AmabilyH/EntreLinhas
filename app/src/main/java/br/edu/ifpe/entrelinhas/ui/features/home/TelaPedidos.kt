@@ -21,9 +21,11 @@ import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.Send
 import androidx.compose.material.icons.filled.Add
+import androidx.compose.material.icons.filled.Close
 import androidx.compose.material.icons.filled.Delete
 import androidx.compose.material.icons.filled.FilterAlt
 import androidx.compose.material.icons.filled.Search
@@ -40,6 +42,8 @@ import androidx.compose.material3.RadioButton
 import androidx.compose.material3.RadioButtonDefaults
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
+import androidx.compose.material3.TextField
+import androidx.compose.material3.TextFieldDefaults
 import androidx.compose.material3.rememberModalBottomSheetState
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.collectAsState
@@ -57,6 +61,7 @@ import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.SpanStyle
 import androidx.compose.ui.text.buildAnnotatedString
 import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.input.ImeAction
 import androidx.compose.ui.text.withStyle
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
@@ -101,6 +106,7 @@ fun TelaPedidos(
     val clientes by viewModel.clientes.collectAsState()
     val filtro by viewModel.filtro.collectAsState()
     val ordem by viewModel.ordem.collectAsState()
+    val busca by viewModel.busca.collectAsState()
 
     var mostrarNovoPedido by remember { mutableStateOf(false) }
     var mostrarFiltros by remember { mutableStateOf(false) }
@@ -142,7 +148,12 @@ fun TelaPedidos(
                 item { AvisoEstoqueBaixo(nomes = estoqueBaixo.map { it.nome }) }
             }
 
-            item { CampoBusca() }
+            item {
+                CampoBusca(
+                    valor = busca,
+                    onMudou = { viewModel.setBusca(it) }
+                )
+            }
 
             item {
                 TituloPedidos(
@@ -492,27 +503,49 @@ private fun AvisoEstoqueBaixo(nomes: List<String>) {
 }
 
 @Composable
-private fun CampoBusca() {
-    Row(
+private fun CampoBusca(valor: String, onMudou: (String) -> Unit) {
+    TextField(
+        value = valor,
+        onValueChange = onMudou,
         modifier = Modifier
             .fillMaxWidth()
-            .cartao(28.dp)
-            .padding(horizontal = 18.dp, vertical = 16.dp),
-        verticalAlignment = Alignment.CenterVertically
-    ) {
-        Icon(
-            imageVector = Icons.Default.Search,
-            contentDescription = null,
-            tint = TextoSecundario,
-            modifier = Modifier.size(22.dp)
+            .cartao(28.dp),
+        placeholder = {
+            Text(
+                text = stringResource(R.string.busca_dica),
+                fontSize = 16.sp,
+                color = TextoSecundario
+            )
+        },
+        leadingIcon = {
+            Icon(
+                imageVector = Icons.Default.Search,
+                contentDescription = null,
+                tint = TextoSecundario,
+                modifier = Modifier.size(22.dp)
+            )
+        },
+        trailingIcon = {
+            if (valor.isNotEmpty()) {
+                IconButton(onClick = { onMudou("") }) {
+                    Icon(
+                        imageVector = Icons.Default.Close,
+                        contentDescription = "Limpar",
+                        tint = TextoSecundario
+                    )
+                }
+            }
+        },
+        singleLine = true,
+        keyboardOptions = KeyboardOptions(imeAction = ImeAction.Search),
+        colors = TextFieldDefaults.colors(
+            focusedContainerColor = Color.White,
+            unfocusedContainerColor = Color.White,
+            focusedIndicatorColor = Color.Transparent,
+            unfocusedIndicatorColor = Color.Transparent,
+            cursorColor = PrimaryPurple
         )
-        Text(
-            text = stringResource(R.string.busca_dica),
-            fontSize = 16.sp,
-            color = TextoSecundario,
-            modifier = Modifier.padding(start = 12.dp)
-        )
-    }
+    )
 }
 
 @Composable

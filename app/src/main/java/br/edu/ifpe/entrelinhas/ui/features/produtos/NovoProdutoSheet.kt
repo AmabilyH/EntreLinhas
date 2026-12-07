@@ -140,6 +140,7 @@ fun NovoProdutoSheet(
                         habilitado = materiais.isNotEmpty(),
                         onEscolher = { indice ->
                             materialEscolhido = materiais[indice]
+                            if (quantidade.isBlank()) quantidade = "1"
                             erro = null
                         }
                     )
@@ -199,16 +200,30 @@ fun NovoProdutoSheet(
                 val centavos = if (categoria?.precoCombinado == true && preco.isBlank()) 0L else reaisParaCentavos(preco)
                 val escolhida = categoria
 
+                // Tenta adicionar o material que está preenchido nos campos
+                var listaMateriais = usados
+                val matPendente = materialEscolhido
+                val qtdPendente = quantidade.trim().replace(",", ".").toDoubleOrNull()
+                
+                if (matPendente != null && qtdPendente != null && qtdPendente > 0.0) {
+                    listaMateriais = listaMateriais.filter { it.materialId != matPendente.id } +
+                            ProdutoMaterial(
+                                produtoId = produtoEdicao?.id ?: 0,
+                                materialId = matPendente.id,
+                                quantidadePorUnidade = qtdPendente
+                            )
+                }
+
                 if (nome.isBlank()) {
                     erro = msgNome
                 } else if (escolhida == null) {
                     erro = msgCategoria
                 } else if (centavos == null || centavos < 0) {
                     erro = msgValor
-                } else if (usados.isEmpty()) {
+                } else if (listaMateriais.isEmpty()) {
                     erro = msgMaterial
                 } else {
-                    onSalvar(nome.trim(), escolhida.id, centavos, usados)
+                    onSalvar(nome.trim(), escolhida.id, centavos, listaMateriais)
                     onFechar()
                 }
             }
