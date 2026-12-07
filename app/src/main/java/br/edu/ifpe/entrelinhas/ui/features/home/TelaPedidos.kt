@@ -104,6 +104,7 @@ fun TelaPedidos(
     val produtos by viewModel.produtos.collectAsState()
     val categorias by viewModel.categorias.collectAsState()
     val clientes by viewModel.clientes.collectAsState()
+    val cobrancas by viewModel.cobrancas.collectAsState()
     val filtro by viewModel.filtro.collectAsState()
     val ordem by viewModel.ordem.collectAsState()
     val busca by viewModel.busca.collectAsState()
@@ -147,6 +148,16 @@ fun TelaPedidos(
 
             if (estoqueBaixo.isNotEmpty()) {
                 item { AvisoEstoqueBaixo(nomes = estoqueBaixo.map { it.nome }) }
+            }
+
+            if (cobrancas.isNotEmpty()) {
+                item {
+                    AvisoCobrancas(
+                        pedidos = cobrancas,
+                        onPago = { viewModel.alternarPago(it) },
+                        onLembrarDeNovo = { paraLembrar = it.id }
+                    )
+                }
             }
 
             item {

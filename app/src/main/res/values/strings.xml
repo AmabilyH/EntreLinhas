@@ -75,6 +75,9 @@
     <string name="dias_1">1 dia</string>
     <string name="dias_3">3 dias</string>
     <string name="dias_7">7 dias</string>
+    <string name="cobranca_titulo">Hora de cobrar</string>
+    <string name="cobranca_ja_pago">Já foi pago</string>
+    <string name="cobranca_lembrar_de_novo">Lembrar de novo</string>
 
     <!-- Filtros e Ordenação -->
     <string name="filtro_todos">Todos</string>
