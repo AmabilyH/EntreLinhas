@@ -22,6 +22,7 @@ import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.platform.LocalLifecycleOwner
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.SpanStyle
@@ -31,6 +32,8 @@ import androidx.compose.ui.text.input.ImeAction
 import androidx.compose.ui.text.withStyle
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
+import androidx.lifecycle.Lifecycle
+import androidx.lifecycle.LifecycleEventObserver
 import androidx.lifecycle.viewmodel.compose.viewModel
 import androidx.navigation.NavController
 import br.edu.ifpe.entrelinhas.R
@@ -52,6 +55,7 @@ import coil.compose.AsyncImage
 import java.text.SimpleDateFormat
 import java.util.Date
 import java.util.Locale
+import kotlin.math.roundToInt
 
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
@@ -69,6 +73,21 @@ fun TelaPedidos(
     val filtro by viewModel.filtro.collectAsState()
     val ordem by viewModel.ordem.collectAsState()
     val busca by viewModel.busca.collectAsState()
+    val ganhoMes by viewModel.ganhoMes.collectAsState()
+    val gastoMes by viewModel.gastoMes.collectAsState()
+
+    val lifecycleOwner = LocalLifecycleOwner.current
+    DisposableEffect(lifecycleOwner) {
+        val observer = LifecycleEventObserver { _, event ->
+            if (event == Lifecycle.Event.ON_RESUME) {
+                viewModel.recalcularPeriodo()
+            }
+        }
+        lifecycleOwner.lifecycle.addObserver(observer)
+        onDispose {
+            lifecycleOwner.lifecycle.removeObserver(observer)
+        }
+    }
 
     val loginViewModel: LoginViewModel = viewModel()
     val settingsViewModel: SettingsViewModel = viewModel()
@@ -110,7 +129,7 @@ fun TelaPedidos(
                 }
             }
 
-            item { CartaoFaturamento(ganho = 0L, gasto = 0L) }
+            item { CartaoFaturamento(ganho = ganhoMes, gasto = gastoMes, onClick = {}) }
 
             if (estoqueBaixo.isNotEmpty()) {
                 item { AvisoEstoqueBaixo(nomes = estoqueBaixo.map { it.nome }) }
@@ -277,20 +296,60 @@ private fun Cabecalho(
 }
 
 @Composable
-private fun CartaoFaturamento(ganho: Long, gasto: Long) {
+private fun CartaoFaturamento(
+    ganho: Long,
+    gasto: Long,
+    onClick: () -> Unit
+) {
     val lucro = ganho - gasto
-    val percentual = if (ganho > 0) lucro * 100.0 / ganho else 0.0
+    val percentualTexto = if (ganho > 0) {
+        "${(lucro * 100.0 / ganho).roundToInt()}%"
+    } else {
+        "—"
+    }
     val fracao = if (ganho > 0) (lucro.toFloat() / ganho).coerceIn(0f, 1f) else 0f
     val positivo = lucro >= 0
 
-    Column(modifier = Modifier.fillMaxWidth().cartao(32.dp).padding(24.dp), verticalArrangement = Arrangement.spacedBy(16.dp)) {
-        Text(text = stringResource(R.string.faturamento_titulo).uppercase(), fontSize = 12.sp, color = MaterialTheme.colorScheme.onSurfaceVariant)
-        Row(modifier = Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween) {
-            ValorFaturamento(stringResource(R.string.ganho), formatarReais(ganho), MaterialTheme.colorScheme.onSurface)
-            ValorFaturamento(stringResource(R.string.lucro), formatarReais(lucro), if (positivo) VerdePago else MaterialTheme.colorScheme.error)
+    Column(
+        modifier = Modifier
+            .fillMaxWidth()
+            .cartao(32.dp)
+            .clickable(onClick = onClick)
+            .padding(24.dp),
+        verticalArrangement = Arrangement.spacedBy(16.dp)
+    ) {
+        Text(
+            text = stringResource(R.string.faturamento_titulo).uppercase(),
+            fontSize = 12.sp,
+            color = MaterialTheme.colorScheme.onSurfaceVariant
+        )
+        Row(
+            modifier = Modifier.fillMaxWidth(),
+            horizontalArrangement = Arrangement.SpaceBetween
+        ) {
+            ValorFaturamento(
+                rotulo = stringResource(R.string.ganho),
+                valor = formatarReais(ganho),
+                cor = MaterialTheme.colorScheme.onSurface
+            )
+            ValorFaturamento(
+                rotulo = stringResource(R.string.gasto),
+                valor = formatarReais(gasto),
+                cor = MaterialTheme.colorScheme.onSurface
+            )
+            ValorFaturamento(
+                rotulo = stringResource(R.string.lucro),
+                valor = formatarReais(lucro),
+                cor = if (positivo) VerdePago else MaterialTheme.colorScheme.error,
+                subtexto = stringResource(R.string.lucro_percentual, percentualTexto)
+            )
         }
         LinearProgressIndicator(
-            progress = { fracao }, modifier = Modifier.fillMaxWidth().height(8.dp).clip(RoundedCornerShape(4.dp)),
+            progress = { fracao },
+            modifier = Modifier
+                .fillMaxWidth()
+                .height(8.dp)
+                .clip(RoundedCornerShape(4.dp)),
             color = if (positivo) VerdePago else MaterialTheme.colorScheme.error,
             trackColor = MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.3f)
         )
@@ -298,10 +357,13 @@ private fun CartaoFaturamento(ganho: Long, gasto: Long) {
 }
 
 @Composable
-private fun ValorFaturamento(rotulo: String, valor: String, cor: Color) {
+private fun ValorFaturamento(rotulo: String, valor: String, cor: Color, subtexto: String? = null) {
     Column {
         Text(text = rotulo, fontSize = 13.sp, color = MaterialTheme.colorScheme.onSurfaceVariant)
         Text(text = valor, fontSize = 20.sp, fontWeight = FontWeight.SemiBold, color = cor)
+        if (subtexto != null) {
+            Text(text = subtexto, fontSize = 12.sp, color = MaterialTheme.colorScheme.onSurfaceVariant)
+        }
     }
 }
 

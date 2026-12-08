@@ -12,11 +12,14 @@ import br.edu.ifpe.entrelinhas.data.local.entity.Material
 import br.edu.ifpe.entrelinhas.data.local.entity.Pedido
 import br.edu.ifpe.entrelinhas.data.local.entity.Produto
 import br.edu.ifpe.entrelinhas.model.PedidoComItens
+import br.edu.ifpe.entrelinhas.ui.util.periodoDoMesAtual
+import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.SharingStarted
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.catch
 import kotlinx.coroutines.flow.combine
+import kotlinx.coroutines.flow.flatMapLatest
 import kotlinx.coroutines.flow.stateIn
 import kotlinx.coroutines.launch
 import java.text.SimpleDateFormat
@@ -129,6 +132,24 @@ class PedidosViewModel(application: Application) : AndroidViewModel(application)
         banco.pedidoDao().listarCobrancasVencidas(System.currentTimeMillis())
             .catch { emit(emptyList()) }
             .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), emptyList())
+
+    private val _periodo = MutableStateFlow(periodoDoMesAtual())
+
+    fun recalcularPeriodo() {
+        _periodo.value = periodoDoMesAtual()
+    }
+
+    @OptIn(ExperimentalCoroutinesApi::class)
+    val ganhoMes: StateFlow<Long> = _periodo
+        .flatMapLatest { p -> banco.pedidoDao().ganhoEntre(p.inicio, p.fim) }
+        .catch { emit(0L) }
+        .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), 0L)
+
+    @OptIn(ExperimentalCoroutinesApi::class)
+    val gastoMes: StateFlow<Long> = _periodo
+        .flatMapLatest { p -> banco.compraMaterialDao().gastoEntre(p.inicio, p.fim) }
+        .catch { emit(0L) }
+        .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), 0L)
 
     // Preenchido quando falta material: a tela mostra a pergunta "Salvar mesmo assim?"
     private val _pendente = MutableStateFlow<PedidoPendente?>(null)
