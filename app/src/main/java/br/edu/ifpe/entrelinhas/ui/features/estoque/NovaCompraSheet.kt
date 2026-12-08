@@ -3,6 +3,7 @@ package br.edu.ifpe.entrelinhas.ui.features.estoque
 
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Row
+import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
@@ -20,8 +21,6 @@ import br.edu.ifpe.entrelinhas.ui.features.components.Bloco
 import br.edu.ifpe.entrelinhas.ui.features.components.BotaoPrincipal
 import br.edu.ifpe.entrelinhas.ui.features.components.Campo
 import br.edu.ifpe.entrelinhas.ui.features.components.FolhaFormulario
-import br.edu.ifpe.entrelinhas.ui.theme.NegativoTexto
-import br.edu.ifpe.entrelinhas.ui.theme.TextoSecundario
 import br.edu.ifpe.entrelinhas.ui.util.formatarReais
 import br.edu.ifpe.entrelinhas.ui.util.reaisParaCentavos
 import kotlin.math.roundToLong
@@ -76,12 +75,12 @@ fun NovaCompraSheet(
             Text(
                 text = stringResource(R.string.material_custo_calculado, formatarReais(custo)),
                 fontSize = 13.sp,
-                color = TextoSecundario
+                color = MaterialTheme.colorScheme.onSurfaceVariant
             )
         }
 
         erro?.let { mensagem ->
-            Text(text = mensagem, fontSize = 13.sp, color = NegativoTexto)
+            Text(text = mensagem, fontSize = 13.sp, color = MaterialTheme.colorScheme.error)
         }
 
         BotaoPrincipal(

@@ -80,6 +80,7 @@ fun TelaPedidos(
     var mostrarFiltros by remember { mutableStateOf(false) }
     var paraExcluir by remember { mutableStateOf<PedidoComItens?>(null) }
     var paraLembrar by remember { mutableStateOf<Long?>(null) }
+    val pendente by viewModel.pendente.collectAsState()
     val erro by viewModel.erro.collectAsState()
 
     TelaComBarra(
@@ -112,7 +113,7 @@ fun TelaPedidos(
             item { CartaoFaturamento(ganho = 0L, gasto = 0L) }
 
             if (estoqueBaixo.isNotEmpty()) {
-                item { AvisoEstoqueBaixo(nomes = estoqueBaixo.map { m -> m.nome }) }
+                item { AvisoEstoqueBaixo(nomes = estoqueBaixo.map { it.nome }) }
             }
 
             if (cobrancas.isNotEmpty()) {
@@ -136,7 +137,7 @@ fun TelaPedidos(
             if (pedidos.isEmpty()) {
                 item { MensagemListaVazia() }
             } else {
-                items(pedidos, key = { p -> p.pedido.id }) { item ->
+                items(pedidos, key = { it.pedido.id }) { item ->
                     CartaoPedido(
                         item = item,
                         onAlternarPago = { viewModel.alternarPago(item.pedido) },
@@ -213,6 +214,30 @@ fun TelaPedidos(
                 onFechar = { paraLembrar = null }
             )
         }
+
+        pendente?.let { aguardando ->
+            AlertDialog(
+                onDismissRequest = { viewModel.cancelarPendente() },
+                text = {
+                    Text(
+                        stringResource(
+                            R.string.estoque_insuficiente_msg,
+                            aguardando.materiaisEmFalta.joinToString(", ")
+                        )
+                    )
+                },
+                confirmButton = {
+                    TextButton(onClick = { viewModel.confirmarPendente() }) {
+                        Text(stringResource(R.string.salvar_mesmo_assim))
+                    }
+                },
+                dismissButton = {
+                    TextButton(onClick = { viewModel.cancelarPendente() }) {
+                        Text(stringResource(R.string.cancelar))
+                    }
+                }
+            )
+        }
     }
 }
 
@@ -254,6 +279,7 @@ private fun Cabecalho(
 @Composable
 private fun CartaoFaturamento(ganho: Long, gasto: Long) {
     val lucro = ganho - gasto
+    val percentual = if (ganho > 0) lucro * 100.0 / ganho else 0.0
     val fracao = if (ganho > 0) (lucro.toFloat() / ganho).coerceIn(0f, 1f) else 0f
     val positivo = lucro >= 0
 
@@ -322,7 +348,7 @@ private fun CartaoPedido(item: PedidoComItens, onAlternarPago: () -> Unit, onAlt
             Row(verticalAlignment = Alignment.CenterVertically, modifier = Modifier.weight(1f)) {
                 Text(text = pedido.nomeCliente, fontSize = 18.sp, fontWeight = FontWeight.SemiBold, color = MaterialTheme.colorScheme.onSurface)
                 if (!pedido.telefone.isNullOrBlank()) {
-                    IconButton(onClick = { context.startActivity(Intent(Intent.ACTION_VIEW, Uri.parse("https://wa.me/${pedido.telefone.filter { c -> c.isDigit() }}"))) }, modifier = Modifier.size(24.dp)) { Icon(Icons.AutoMirrored.Filled.Send, null, tint = VerdePago, modifier = Modifier.size(18.dp)) }
+                    IconButton(onClick = { context.startActivity(Intent(Intent.ACTION_VIEW, Uri.parse("https://wa.me/${pedido.telefone.filter { it.isDigit() }}"))) }, modifier = Modifier.size(24.dp)) { Icon(Icons.AutoMirrored.Filled.Send, null, tint = VerdePago, modifier = Modifier.size(18.dp)) }
                 }
             }
             Text(text = formatarReais(pedido.total), fontSize = 18.sp, fontWeight = FontWeight.SemiBold, color = MaterialTheme.colorScheme.onSurface)
@@ -363,5 +389,5 @@ private fun ItemSelecao(texto: String, selecionado: Boolean, onClick: () -> Unit
 
 private fun resumoDoPedido(item: PedidoComItens): String {
     val itens = item.itens.joinToString(" · ") { i -> "${i.quantidade}× ${i.descricao}" }
-    return listOfNotNull(itens.takeIf { i -> i.isNotEmpty() }, item.pedido.observacao?.takeIf { o -> o.isNotBlank() }).joinToString(" · ")
+    return listOfNotNull(itens.takeIf { it.isNotEmpty() }, item.pedido.observacao?.takeIf { it.isNotBlank() }).joinToString(" · ")
 }

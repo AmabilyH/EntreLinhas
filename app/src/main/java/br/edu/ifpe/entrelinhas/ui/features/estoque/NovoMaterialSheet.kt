@@ -10,6 +10,7 @@ import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.Delete
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
+import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
@@ -34,8 +35,6 @@ import br.edu.ifpe.entrelinhas.ui.features.components.FolhaFormulario
 import br.edu.ifpe.entrelinhas.ui.features.components.GrupoFormulario
 import br.edu.ifpe.entrelinhas.ui.features.components.Rotulo
 import br.edu.ifpe.entrelinhas.ui.features.components.Seletor
-import br.edu.ifpe.entrelinhas.ui.theme.NegativoTexto
-import br.edu.ifpe.entrelinhas.ui.theme.TextoSecundario
 import br.edu.ifpe.entrelinhas.ui.util.formatarReais
 import br.edu.ifpe.entrelinhas.ui.util.reaisParaCentavos
 import kotlin.math.roundToLong
@@ -78,7 +77,6 @@ fun NovoMaterialSheet(
     var avisarEm by remember { mutableStateOf(materialEdicao?.avisarEm?.toString() ?: "10") }
     var valorPago by remember { mutableStateOf("") }
     
-    // Lista de links (máximo 10)
     val links = remember { 
         val initialLinks = materialEdicao?.links?.split("|")?.filter { it.isNotBlank() } ?: emptyList()
         mutableStateListOf<String>().apply { 
@@ -109,8 +107,8 @@ fun NovoMaterialSheet(
         Bloco(stringResource(R.string.material_nome)) {
             Campo(
                 valor = nome,
-                onMudou = {
-                    nome = it
+                onMudou = { text ->
+                    nome = text
                     erro = null
                 },
                 dica = stringResource(R.string.material_nome_dica)
@@ -132,8 +130,8 @@ fun NovoMaterialSheet(
         if (tipo == null) {
             Campo(
                 valor = novoTipo,
-                onMudou = {
-                    novoTipo = it
+                onMudou = { text ->
+                    novoTipo = text
                     erro = null
                 },
                 dica = stringResource(R.string.material_tipo_novo_dica)
@@ -152,8 +150,8 @@ fun NovoMaterialSheet(
             Bloco(stringResource(R.string.material_quantidade), Modifier.weight(1f)) {
                 Campo(
                     valor = quantidade,
-                    onMudou = {
-                        quantidade = it
+                    onMudou = { text ->
+                        quantidade = text
                         erro = null
                     },
                     dica = "0",
@@ -163,8 +161,8 @@ fun NovoMaterialSheet(
             Bloco(stringResource(R.string.material_avisar_em), Modifier.weight(1f)) {
                 Campo(
                     valor = avisarEm,
-                    onMudou = {
-                        avisarEm = it
+                    onMudou = { text ->
+                        avisarEm = text
                         erro = null
                     },
                     dica = "10",
@@ -176,8 +174,8 @@ fun NovoMaterialSheet(
         Bloco(stringResource(R.string.material_valor_pago)) {
             Campo(
                 valor = valorPago,
-                onMudou = {
-                    valorPago = it
+                onMudou = { text ->
+                    valorPago = text
                     erro = null
                 },
                 dica = "0,00",
@@ -189,11 +187,10 @@ fun NovoMaterialSheet(
             Text(
                 text = stringResource(R.string.material_custo_calculado, formatarReais(custoCalculado)),
                 fontSize = 13.sp,
-                color = TextoSecundario
+                color = MaterialTheme.colorScheme.onSurfaceVariant
             )
         }
 
-        // Seção de Links/Fornecedores
         GrupoFormulario {
             Rotulo(stringResource(R.string.material_links_titulo))
             
@@ -206,14 +203,14 @@ fun NovoMaterialSheet(
                     Column(modifier = Modifier.weight(1f)) {
                         Campo(
                             valor = link,
-                            onMudou = { links[index] = it },
+                            onMudou = { text -> links[index] = text },
                             dica = stringResource(R.string.material_link_dica),
                             teclado = KeyboardType.Uri
                         )
                     }
                     if (links.size > 1) {
                         IconButton(onClick = { links.removeAt(index) }) {
-                            Icon(Icons.Default.Delete, null, tint = NegativoTexto, modifier = Modifier.size(20.dp))
+                            Icon(Icons.Default.Delete, null, tint = MaterialTheme.colorScheme.error, modifier = Modifier.size(20.dp))
                         }
                     }
                 }
@@ -229,7 +226,7 @@ fun NovoMaterialSheet(
         }
 
         erro?.let { mensagem ->
-            Text(text = mensagem, fontSize = 13.sp, color = NegativoTexto)
+            Text(text = mensagem, fontSize = 13.sp, color = MaterialTheme.colorScheme.error)
         }
 
         BotaoPrincipal(

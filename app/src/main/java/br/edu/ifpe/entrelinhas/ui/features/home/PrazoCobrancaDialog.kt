@@ -8,6 +8,7 @@ import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.material3.AlertDialog
+import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
@@ -26,11 +27,7 @@ import androidx.compose.ui.unit.sp
 import br.edu.ifpe.entrelinhas.R
 import br.edu.ifpe.entrelinhas.ui.features.components.Bloco
 import br.edu.ifpe.entrelinhas.ui.features.components.Campo
-import br.edu.ifpe.entrelinhas.ui.theme.ChipNeutroFundo
-import br.edu.ifpe.entrelinhas.ui.theme.PrimaryPurple
-import br.edu.ifpe.entrelinhas.ui.theme.TextoSecundario
 
-// Caixinha "Lembrar de cobrar?". Devolve os dias (ou null = não lembrar).
 @Composable
 fun PrazoCobrancaDialog(
     onConfirmar: (Int?) -> Unit,
@@ -41,22 +38,34 @@ fun PrazoCobrancaDialog(
 
     AlertDialog(
         onDismissRequest = onFechar,
-        title = { Text(stringResource(R.string.lembrete_titulo)) },
+        containerColor = MaterialTheme.colorScheme.surface,
+        title = { 
+            Text(
+                stringResource(R.string.lembrete_titulo),
+                color = MaterialTheme.colorScheme.onSurface
+            ) 
+        },
         text = {
             Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
-                Text(stringResource(R.string.lembrete_msg))
+                Text(
+                    stringResource(R.string.lembrete_msg),
+                    color = MaterialTheme.colorScheme.onSurfaceVariant
+                )
                 Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                     atalhos.forEach { (valor, rotulo) ->
                         val selecionado = dias == valor.toString()
+                        val fundo = if (selecionado) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.surfaceVariant
+                        val texto = if (selecionado) MaterialTheme.colorScheme.onPrimary else MaterialTheme.colorScheme.onSurfaceVariant
+                        
                         Text(
                             text = stringResource(rotulo),
                             fontSize = 13.sp,
                             fontWeight = FontWeight.SemiBold,
-                            color = if (selecionado) Color.White else TextoSecundario,
+                            color = texto,
                             modifier = Modifier
                                 .clip(CircleShape)
+                                .background(fundo)
                                 .clickable { dias = valor.toString() }
-                                .background(if (selecionado) PrimaryPurple else ChipNeutroFundo, CircleShape)
                                 .padding(horizontal = 14.dp, vertical = 8.dp)
                         )
                     }

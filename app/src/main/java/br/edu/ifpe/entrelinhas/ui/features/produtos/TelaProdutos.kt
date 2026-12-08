@@ -25,6 +25,7 @@ import androidx.navigation.NavController
 import br.edu.ifpe.entrelinhas.R
 import br.edu.ifpe.entrelinhas.data.local.entity.Categoria
 import br.edu.ifpe.entrelinhas.data.local.entity.Produto
+import br.edu.ifpe.entrelinhas.ui.features.categorias.CategoriaSheet
 import br.edu.ifpe.entrelinhas.ui.features.components.Campo
 import br.edu.ifpe.entrelinhas.ui.features.components.Rotulo
 import br.edu.ifpe.entrelinhas.ui.features.components.cartao
@@ -150,6 +151,86 @@ fun TelaProdutos(
                     }
                 }
             }
+        }
+
+        if (categoriaAlvoProduto != null || produtoParaEditar != null) {
+            NovoProdutoSheet(
+                categorias = categorias,
+                materiais = materiais,
+                categoriaInicial = categoriaAlvoProduto,
+                produtoEdicao = produtoParaEditar,
+                materiaisEdicao = produtoParaEditar?.let { materiaisPorProduto[it.id] }.orEmpty(),
+                onFechar = {
+                    categoriaAlvoProduto = null
+                    produtoParaEditar = null
+                },
+                onSalvar = { nome, catId, preco, materiaisUsados ->
+                    val prodEdicao = produtoParaEditar
+                    if (prodEdicao != null) {
+                        viewModel.atualizarProduto(
+                            prodEdicao.copy(nome = nome, categoriaId = catId, preco = preco),
+                            materiaisUsados
+                        )
+                    } else {
+                        viewModel.salvar(nome, catId, preco, materiaisUsados)
+                    }
+                    categoriaAlvoProduto = null
+                    produtoParaEditar = null
+                }
+            )
+        }
+
+        categoriaParaEditar?.let { categoria ->
+            CategoriaSheet(
+                categoria = categoria,
+                onFechar = { categoriaParaEditar = null },
+                onSalvar = { novoNome, novoPrecoCombinado ->
+                    viewModel.atualizarCategoria(categoria.copy(nome = novoNome, precoCombinado = novoPrecoCombinado))
+                    categoriaParaEditar = null
+                }
+            )
+        }
+
+        if (categoriaParaExcluir != null) {
+            AlertDialog(
+                onDismissRequest = { categoriaParaExcluir = null },
+                title = { Text(stringResource(R.string.excluir_categoria_titulo)) },
+                text = { Text(stringResource(R.string.excluir_categoria_msg, categoriaParaExcluir?.nome ?: "")) },
+                confirmButton = {
+                    TextButton(onClick = {
+                        categoriaParaExcluir?.let { viewModel.excluirCategoria(it) }
+                        categoriaParaExcluir = null
+                    }) {
+                        Text(stringResource(R.string.excluir), color = MaterialTheme.colorScheme.error)
+                    }
+                },
+                dismissButton = {
+                    TextButton(onClick = { categoriaParaExcluir = null }) {
+                        Text(stringResource(R.string.cancelar))
+                    }
+                }
+            )
+        }
+
+        if (produtoParaExcluir != null) {
+            AlertDialog(
+                onDismissRequest = { produtoParaExcluir = null },
+                title = { Text(stringResource(R.string.excluir_produto_titulo)) },
+                text = { Text(stringResource(R.string.excluir_produto_msg, produtoParaExcluir?.nome ?: "")) },
+                confirmButton = {
+                    TextButton(onClick = {
+                        produtoParaExcluir?.let { viewModel.excluirProduto(it) }
+                        produtoParaExcluir = null
+                    }) {
+                        Text(stringResource(R.string.excluir), color = MaterialTheme.colorScheme.error)
+                    }
+                },
+                dismissButton = {
+                    TextButton(onClick = { produtoParaExcluir = null }) {
+                        Text(stringResource(R.string.cancelar))
+                    }
+                }
+            )
         }
     }
 }

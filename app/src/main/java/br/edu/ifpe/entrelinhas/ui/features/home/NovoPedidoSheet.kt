@@ -1,79 +1,27 @@
 package br.edu.ifpe.entrelinhas.ui.features.home
 
 import androidx.compose.foundation.background
-import br.edu.ifpe.entrelinhas.data.local.entity.Categoria
-import androidx.compose.foundation.border
-import androidx.compose.foundation.clickable
-import androidx.compose.foundation.layout.Arrangement
-import androidx.compose.foundation.layout.Box
-import androidx.compose.foundation.layout.Column
-import androidx.compose.foundation.layout.Row
-import androidx.compose.foundation.layout.Spacer
-import androidx.compose.foundation.layout.fillMaxWidth
-import androidx.compose.foundation.layout.height
-import androidx.compose.foundation.layout.imePadding
-import androidx.compose.foundation.layout.navigationBarsPadding
-import androidx.compose.foundation.layout.padding
-import androidx.compose.foundation.layout.width
-import androidx.compose.foundation.rememberScrollState
-import androidx.compose.foundation.shape.RoundedCornerShape
-import androidx.compose.foundation.text.KeyboardOptions
-import androidx.compose.foundation.verticalScroll
+import androidx.compose.foundation.layout.*
 import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.filled.Add
-import androidx.compose.material.icons.filled.ArrowDropDown
-import androidx.compose.material.icons.filled.Close
 import androidx.compose.material.icons.filled.DateRange
-import androidx.compose.material.icons.filled.Delete
-import androidx.compose.material3.Button
-import androidx.compose.material3.ButtonDefaults
-import androidx.compose.material3.Checkbox
-import androidx.compose.material3.CheckboxDefaults
-import androidx.compose.material3.DatePicker
-import androidx.compose.material3.DatePickerDialog
-import androidx.compose.material3.DropdownMenu
-import androidx.compose.material3.DropdownMenuItem
-import androidx.compose.material3.ExperimentalMaterial3Api
-import androidx.compose.material3.Icon
-import androidx.compose.material3.IconButton
-import androidx.compose.material3.ModalBottomSheet
-import androidx.compose.material3.Text
-import androidx.compose.material3.TextButton
-import androidx.compose.material3.TextField
-import androidx.compose.material3.TextFieldDefaults
-import androidx.compose.material3.rememberDatePickerState
-import androidx.compose.material3.rememberModalBottomSheetState
-import androidx.compose.runtime.Composable
-import androidx.compose.runtime.getValue
-import androidx.compose.runtime.mutableStateOf
-import androidx.compose.runtime.remember
-import androidx.compose.runtime.setValue
+import androidx.compose.material3.*
+import androidx.compose.runtime.*
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
-import androidx.compose.ui.text.font.FontFamily
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
-import br.edu.ifpe.entrelinhas.data.local.entity.Cliente
-import br.edu.ifpe.entrelinhas.data.local.entity.ItemPedido
-import br.edu.ifpe.entrelinhas.data.local.entity.Produto
-import br.edu.ifpe.entrelinhas.ui.theme.FundoSuave
-import br.edu.ifpe.entrelinhas.ui.theme.PrimaryPurple
-import br.edu.ifpe.entrelinhas.ui.theme.RoxoProfundo
-import br.edu.ifpe.entrelinhas.ui.theme.TextoEscuro
-import br.edu.ifpe.entrelinhas.ui.theme.TextoSecundario
+import br.edu.ifpe.entrelinhas.R
+import br.edu.ifpe.entrelinhas.data.local.entity.*
+import br.edu.ifpe.entrelinhas.ui.features.components.*
 import br.edu.ifpe.entrelinhas.ui.util.formatarReais
 import br.edu.ifpe.entrelinhas.ui.util.reaisParaCentavos
 import java.text.SimpleDateFormat
-import java.util.Calendar
-import java.util.Date
-import java.util.Locale
-import java.util.TimeZone
+import java.util.*
 
-// Tudo o que o formulário entrega para o ViewModel gravar.
 data class NovoPedidoDados(
     val clienteId: Long?,
     val nome: String,
@@ -83,9 +31,6 @@ data class NovoPedidoDados(
     val observacao: String?,
     val itens: List<ItemPedido>
 )
-
-private val FormaCampo = RoundedCornerShape(20.dp)
-private val FundoCampo = Color.White.copy(alpha = 0.85f)
 
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
@@ -123,536 +68,159 @@ fun NovoPedidoSheet(
         val qtd = quantidade.toIntOrNull() ?: 0
         if (qtd <= 0) return@remember null
         
-        val combinado = categoria?.precoCombinado == true
-        if (combinado) {
+        if (categoria?.precoCombinado == true) {
             val centavos = reaisParaCentavos(preco)
             if (descricao.isNotBlank() && centavos != null && centavos > 0) {
-                ItemPedido(
-                    id = 0L,
-                    pedidoId = 0L,
-                    produtoId = null,
-                    descricao = descricao.trim(),
-                    quantidade = qtd,
-                    precoUnitario = centavos
-                )
+                ItemPedido(0, 0, null, descricao.trim(), qtd, centavos)
             } else null
         } else {
-            val escolhido = produto
-            if (escolhido != null) {
-                ItemPedido(
-                    id = 0L,
-                    pedidoId = 0L,
-                    produtoId = escolhido.id,
-                    descricao = escolhido.nome,
-                    quantidade = qtd,
-                    precoUnitario = escolhido.preco
-                )
-            } else null
+            produto?.let { ItemPedido(0, 0, it.id, it.nome, qtd, it.preco) }
         }
     }
     
-    val listaFinalItens = if (itemPendente != null) {
-        val jaExiste = itens.any { 
-            it.produtoId == itemPendente.produtoId && 
-            it.descricao == itemPendente.descricao &&
-            it.precoUnitario == itemPendente.precoUnitario &&
-            it.quantidade == itemPendente.quantidade
+    val total = (itens + (itemPendente?.let { listOf(it) } ?: emptyList())).sumOf { it.quantidade * it.precoUnitario }
+
+    FolhaFormulario(titulo = "Novo pedido", onFechar = onFechar) {
+        Bloco("Cliente") {
+            Seletor(
+                escolhido = cliente?.nome ?: "Cliente novo",
+                dica = "Cliente novo",
+                opcoes = listOf("Cliente novo") + clientes.map { it.nome },
+                onEscolher = { indice -> cliente = if (indice == 0) null else clientes[indice - 1] }
+            )
         }
-        if (jaExiste) itens else itens + itemPendente
-    } else itens
-    
-    val total = listaFinalItens.sumOf { it.quantidade * it.precoUnitario }
 
-    val formaFolha = RoundedCornerShape(topStart = 32.dp, topEnd = 32.dp)
-    val formaCartao = RoundedCornerShape(28.dp)
+        if (cliente == null) {
+            Campo(valor = nome, onMudou = { nome = it }, dica = "Nome de quem pediu")
+            Row(horizontalArrangement = Arrangement.spacedBy(12.dp)) {
+                Bloco("Telefone", Modifier.weight(1f)) {
+                    Campo(valor = telefone, onMudou = { telefone = it }, dica = "(00) 0 0000-0000", teclado = KeyboardType.Phone)
+                }
+                Bloco("Data", Modifier.weight(1f)) {
+                    CampoData(dataMillis) { mostrarCalendario = true }
+                }
+            }
+            Row(verticalAlignment = Alignment.CenterVertically) {
+                Checkbox(checked = salvarCliente, onCheckedChange = { salvarCliente = it })
+                Text("Salvar cliente", fontSize = 13.sp, color = MaterialTheme.colorScheme.onSurfaceVariant)
+            }
+        } else {
+            Bloco("Data") { CampoData(dataMillis) { mostrarCalendario = true } }
+        }
 
-    ModalBottomSheet(
-        onDismissRequest = onFechar,
-        sheetState = rememberModalBottomSheetState(skipPartiallyExpanded = true),
-        shape = formaFolha,
-        containerColor = Color.Transparent,
-        scrimColor = Color.Black.copy(alpha = 0.18f),
-        dragHandle = null
-    ) {
-        Box(
-            modifier = Modifier
-                .fillMaxWidth()
-                .clip(formaFolha)
-                .background(FundoSuave)
-        ) {
-            Column(
-                modifier = Modifier
-                    .fillMaxWidth()
-                    .navigationBarsPadding()
-                    .imePadding()
-                    .verticalScroll(rememberScrollState())
-                    .padding(horizontal = 20.dp, vertical = 12.dp),
-                verticalArrangement = Arrangement.spacedBy(14.dp)
-            ) {
-                Box(
-                    modifier = Modifier
-                        .align(Alignment.CenterHorizontally)
-                        .width(40.dp)
-                        .height(4.dp)
-                        .clip(RoundedCornerShape(2.dp))
-                        .background(TextoSecundario.copy(alpha = 0.4f))
+        GrupoFormulario {
+            Rotulo("Itens")
+            Seletor(
+                escolhido = categoria?.nome, dica = "Categoria",
+                opcoes = categoriasDisponiveis.map { it.nome },
+                onEscolher = { indice -> 
+                    categoria = categoriasDisponiveis[indice]
+                    produto = null; preco = ""; descricao = ""
+                }
+            )
+
+            if (categoria != null && categoria?.precoCombinado == false) {
+                Seletor(
+                    escolhido = produto?.nome, dica = "Produto",
+                    opcoes = produtosDaCategoria.map { it.nome },
+                    onEscolher = { indice -> produto = produtosDaCategoria[indice] }
                 )
+            }
 
-                Row(
-                    modifier = Modifier.fillMaxWidth(),
-                    verticalAlignment = Alignment.CenterVertically
-                ) {
-                    Text(
-                        text = "Novo pedido",
-                        fontSize = 24.sp,
-                        fontWeight = FontWeight.Bold,
-                        color = TextoEscuro,
-                        modifier = Modifier.weight(1f)
-                    )
-                    IconButton(onClick = onFechar) {
-                        Icon(
-                            imageVector = Icons.Default.Close,
-                            contentDescription = "Fechar",
-                            tint = TextoSecundario
-                        )
+            if (categoria?.precoCombinado == true) {
+                Campo(valor = descricao, onMudou = { descricao = it }, dica = "Descrição")
+            }
+
+            if (categoria?.precoCombinado == true || produto != null) {
+                Row(horizontalArrangement = Arrangement.spacedBy(12.dp)) {
+                    Bloco("Qtd", Modifier.weight(0.8f)) {
+                        Campo(valor = quantidade, onMudou = { quantidade = it.filter(Char::isDigit) }, dica = "1", teclado = KeyboardType.Number)
                     }
-                }
-
-                Bloco("Cliente") {
-                    Seletor(
-                        escolhido = cliente?.nome ?: "Cliente novo",
-                        dica = "Cliente novo",
-                        opcoes = listOf("Cliente novo") + clientes.map { it.nome },
-                        onEscolher = { indice ->
-                            cliente = if (indice == 0) null else clientes[indice - 1]
-                        }
-                    )
-                }
-
-                if (cliente == null) {
-                    Campo(
-                        valor = nome,
-                        onMudou = { nome = it },
-                        dica = "Nome de quem pediu"
-                    )
-                    Row(horizontalArrangement = Arrangement.spacedBy(12.dp)) {
-                        Bloco("Telefone (opcional)", Modifier.weight(1f)) {
-                            Campo(
-                                valor = telefone,
-                                onMudou = { telefone = it },
-                                dica = "(00) 00000-0000",
-                                teclado = KeyboardType.Phone
-                            )
-                        }
-                        Bloco("Data", Modifier.weight(1f)) {
-                            CampoData(dataMillis) { mostrarCalendario = true }
-                        }
-                    }
-                    Row(verticalAlignment = Alignment.CenterVertically) {
-                        Checkbox(
-                            checked = salvarCliente,
-                            onCheckedChange = { salvarCliente = it },
-                            colors = CheckboxDefaults.colors(checkedColor = PrimaryPurple)
-                        )
-                        Text(
-                            text = "Salvar esta pessoa para os próximos pedidos",
-                            fontSize = 13.sp,
-                            color = TextoSecundario
-                        )
-                    }
-                } else {
-                    Bloco("Data") {
-                        CampoData(dataMillis) { mostrarCalendario = true }
-                    }
-                }
-
-                Column(
-                    modifier = Modifier
-                        .fillMaxWidth()
-                        .clip(formaCartao)
-                        .background(Color.White.copy(alpha = 0.35f))
-                        .border(1.dp, Color.White.copy(alpha = 0.8f), formaCartao)
-                        .padding(16.dp),
-                    verticalArrangement = Arrangement.spacedBy(12.dp)
-                ) {
-                    Rotulo("Itens")
-
-                    if (categoriasDisponiveis.isEmpty()) {
-                        Text(
-                            text = "Cadastre um produto na aba Produtos para poder montar o pedido.",
-                            fontSize = 14.sp,
-                            color = TextoSecundario
-                        )
-                    }
-
-                    Seletor(
-                        escolhido = categoria?.nome,
-                        dica = "Categoria",
-                        opcoes = categoriasDisponiveis.map { it.nome },
-                        habilitado = categoriasDisponiveis.isNotEmpty(),
-                        onEscolher = { indice ->
-                            categoria = categoriasDisponiveis[indice]
-                            produto = null
-                            descricao = ""
-                            preco = ""
-                            if (quantidade.isBlank() || quantidade == "0") quantidade = "1"
-                        }
-                    )
-
-                    val combinado = categoria?.precoCombinado == true
-
-                    if (categoria != null && !combinado) {
-                        Seletor(
-                            escolhido = produto?.nome,
-                            dica = "Produto",
-                            opcoes = produtosDaCategoria.map { it.nome },
-                            onEscolher = { indice -> 
-                                produto = produtosDaCategoria[indice]
-                                if (quantidade.isBlank() || quantidade == "0") quantidade = "1"
-                            }
-                        )
-                    }
-
-                    if (combinado) {
-                        Bloco("Descrição") {
-                            Campo(
-                                valor = descricao,
-                                onMudou = { descricao = it },
-                                dica = "Ex.: Caderno personalizado"
-                            )
-                        }
-                    }
-
-                    if (combinado || produto != null) {
-                        Row(horizontalArrangement = Arrangement.spacedBy(12.dp)) {
-                            Bloco("Quantidade", Modifier.weight(1f)) {
-                                Campo(
-                                    valor = quantidade,
-                                    onMudou = { quantidade = it.filter(Char::isDigit) },
-                                    dica = "1",
-                                    teclado = KeyboardType.Number
-                                )
-                            }
-                            if (combinado) {
-                                Bloco("Valor combinado", Modifier.weight(1f)) {
-                                    Campo(
-                                        valor = preco,
-                                        onMudou = { preco = it },
-                                        dica = "R$ 0,00",
-                                        teclado = KeyboardType.Decimal
-                                    )
-                                }
-                            } else {
-                                Bloco("Preço do produto", Modifier.weight(1f)) {
-                                    Text(
-                                        text = formatarReais(produto?.preco ?: 0L),
-                                        fontWeight = FontWeight.SemiBold,
-                                        color = TextoEscuro,
-                                        modifier = Modifier
-                                            .fillMaxWidth()
-                                            .clip(FormaCampo)
-                                            .background(FundoCampo.copy(alpha = 0.5f))
-                                            .padding(16.dp)
-                                    )
+                    val valorMostrar = if (categoria?.precoCombinado == true) preco else formatarReais(produto?.preco ?: 0L)
+                    
+                    Bloco(if (categoria?.precoCombinado == true) "Valor" else "Preço", Modifier.weight(1.2f)) {
+                        if (categoria?.precoCombinado == true) {
+                            Campo(valor = preco, onMudou = { preco = it }, dica = "0,00", teclado = KeyboardType.Decimal)
+                        } else {
+                            Surface(
+                                modifier = Modifier.fillMaxWidth().height(56.dp),
+                                shape = FormaCampo,
+                                color = MaterialTheme.colorScheme.surfaceVariant.copy(alpha = 0.3f)
+                            ) {
+                                Box(contentAlignment = Alignment.CenterStart, modifier = Modifier.padding(start = 16.dp)) {
+                                    Text(valorMostrar, color = MaterialTheme.colorScheme.onSurface)
                                 }
                             }
                         }
-
-                        BotaoPrincipal(
-                            texto = "Adicionar item",
-                            comMais = true,
-                            habilitado = !combinado || (descricao.isNotBlank() && (reaisParaCentavos(preco) ?: 0L) > 0),
-                            onClick = {
-                                if (itemPendente != null) {
-                                    itens = itens + itemPendente
-                                    produto = null
-                                    descricao = ""
-                                    preco = ""
-                                    quantidade = "1"
-                                }
-                            }
-                        )
                     }
                 }
-
-                itens.forEachIndexed { indice, item ->
-                    Row(
-                        modifier = Modifier
-                            .fillMaxWidth()
-                            .clip(FormaCampo)
-                            .background(FundoCampo)
-                            .padding(start = 16.dp, top = 4.dp, bottom = 4.dp, end = 4.dp),
-                        verticalAlignment = Alignment.CenterVertically
-                    ) {
-                        Text(
-                            text = "${item.quantidade}× ${item.descricao}",
-                            color = TextoEscuro,
-                            modifier = Modifier.weight(1f)
-                        )
-                        Text(
-                            text = formatarReais(item.quantidade * item.precoUnitario),
-                            fontWeight = FontWeight.SemiBold,
-                            color = TextoEscuro
-                        )
-                        IconButton(
-                            onClick = { itens = itens.filterIndexed { i, _ -> i != indice } }
-                        ) {
-                            Icon(
-                                imageVector = Icons.Default.Delete,
-                                contentDescription = "Remover item",
-                                tint = TextoSecundario
-                            )
-                        }
-                    }
-                }
-
-                Bloco("Observação") {
-                    Campo(
-                        valor = observacao,
-                        onMudou = { observacao = it },
-                        dica = "Detalhes do pedido",
-                        linhaUnica = false
-                    )
-                }
-
-                Row(
-                    modifier = Modifier
-                        .fillMaxWidth()
-                        .clip(FormaCampo)
-                        .background(PrimaryPurple.copy(alpha = 0.12f))
-                        .padding(horizontal = 18.dp, vertical = 16.dp),
-                    verticalAlignment = Alignment.CenterVertically
-                ) {
-                    Rotulo("Total", Modifier.weight(1f))
-                    Text(
-                        text = formatarReais(total),
-                        fontSize = 22.sp,
-                        fontWeight = FontWeight.Bold,
-                        color = RoxoProfundo
-                    )
-                }
-
                 BotaoPrincipal(
-                    texto = "Salvar pedido",
-                    habilitado = listaFinalItens.isNotEmpty() && (cliente != null || nome.isNotBlank()),
+                    texto = "Adicionar item", comMais = true,
+                    habilitado = itemPendente != null,
                     onClick = {
-                        val existente = cliente
-                        onSalvar(
-                            NovoPedidoDados(
-                                clienteId = existente?.id,
-                                nome = existente?.nome ?: nome.trim(),
-                                telefone = if (existente == null) telefone.trim().ifBlank { null } else null,
-                                salvarCliente = existente == null && salvarCliente,
-                                dataMillis = dataMillis,
-                                observacao = observacao.trim().ifBlank { null },
-                                itens = listaFinalItens
-                            )
-                        )
+                        itemPendente?.let { itens = itens + it }
+                        produto = null; preco = ""; descricao = ""; quantidade = "1"
                     }
                 )
-
-                Spacer(Modifier.height(16.dp))
             }
         }
 
-        if (mostrarCalendario) {
-            val estadoData = rememberDatePickerState(
-                initialSelectedDateMillis = localParaUtc(dataMillis)
-            )
-            DatePickerDialog(
-                onDismissRequest = { mostrarCalendario = false },
-                confirmButton = {
-                    TextButton(onClick = {
-                        estadoData.selectedDateMillis?.let { dataMillis = utcParaLocal(it) }
-                        mostrarCalendario = false
-                    }) { Text("OK") }
-                },
-                dismissButton = {
-                    TextButton(onClick = { mostrarCalendario = false }) { Text("Cancelar") }
-                }
-            ) { DatePicker(state = estadoData) }
+        itens.forEachIndexed { i, item ->
+            LinhaRemovivel(texto = "${item.quantidade}× ${item.descricao} — ${formatarReais(item.quantidade * item.precoUnitario)}") {
+                itens = itens.filterIndexed { index, _ -> index != i }
+            }
         }
-    }
-}
 
-@Composable
-private fun Rotulo(texto: String, modifier: Modifier = Modifier) {
-    Text(
-        text = texto.uppercase(),
-        fontSize = 11.sp,
-        letterSpacing = 1.5.sp,
-        fontFamily = FontFamily.Monospace,
-        color = TextoSecundario,
-        modifier = modifier
-    )
-}
+        Bloco("Observação") {
+            Campo(valor = observacao, onMudou = { observacao = it }, dica = "Detalhes extras...", linhaUnica = false)
+        }
 
-@Composable
-private fun Bloco(
-    rotulo: String,
-    modifier: Modifier = Modifier,
-    conteudo: @Composable () -> Unit
-) {
-    Column(modifier = modifier, verticalArrangement = Arrangement.spacedBy(6.dp)) {
-        Rotulo(rotulo)
-        conteudo()
-    }
-}
-
-@Composable
-private fun Campo(
-    valor: String,
-    onMudou: (String) -> Unit,
-    dica: String,
-    modifier: Modifier = Modifier.fillMaxWidth(),
-    teclado: KeyboardType = KeyboardType.Text,
-    linhaUnica: Boolean = true
-) {
-    TextField(
-        value = valor,
-        onValueChange = onMudou,
-        modifier = modifier,
-        placeholder = { Text(dica) },
-        singleLine = linhaUnica,
-        maxLines = if (linhaUnica) 1 else 4,
-        shape = FormaCampo,
-        keyboardOptions = KeyboardOptions(keyboardType = teclado),
-        colors = TextFieldDefaults.colors(
-            focusedContainerColor = Color.White,
-            unfocusedContainerColor = FundoCampo,
-            disabledContainerColor = FundoCampo,
-            focusedIndicatorColor = Color.Transparent,
-            unfocusedIndicatorColor = Color.Transparent,
-            disabledIndicatorColor = Color.Transparent,
-            cursorColor = PrimaryPurple,
-            focusedTextColor = TextoEscuro,
-            unfocusedTextColor = TextoEscuro,
-            focusedPlaceholderColor = TextoSecundario,
-            unfocusedPlaceholderColor = TextoSecundario
-        )
-    )
-}
-
-@Composable
-private fun Seletor(
-    escolhido: String?,
-    dica: String,
-    opcoes: List<String>,
-    onEscolher: (Int) -> Unit,
-    modifier: Modifier = Modifier.fillMaxWidth(),
-    habilitado: Boolean = true
-) {
-    var aberto by remember { mutableStateOf(false) }
-
-    Box(modifier) {
         Row(
-            modifier = Modifier
-                .fillMaxWidth()
-                .clip(FormaCampo)
-                .background(if (habilitado) FundoCampo else FundoCampo.copy(alpha = 0.4f))
-                .clickable(enabled = habilitado) { aberto = true }
-                .padding(start = 16.dp, top = 16.dp, bottom = 16.dp, end = 8.dp),
+            modifier = Modifier.fillMaxWidth().clip(FormaCampo).background(MaterialTheme.colorScheme.primaryContainer.copy(alpha = 0.4f)).padding(16.dp),
             verticalAlignment = Alignment.CenterVertically
         ) {
-            Text(
-                text = escolhido ?: dica,
-                color = if (escolhido != null) TextoEscuro else TextoSecundario,
-                maxLines = 1,
-                modifier = Modifier.weight(1f)
-            )
-            Icon(
-                imageVector = Icons.Default.ArrowDropDown,
-                contentDescription = null,
-                tint = TextoSecundario
-            )
+            Rotulo("Total", Modifier.weight(1f))
+            Text(formatarReais(total), fontSize = 20.sp, fontWeight = FontWeight.Bold, color = MaterialTheme.colorScheme.primary)
         }
-        DropdownMenu(expanded = aberto, onDismissRequest = { aberto = false }) {
-            opcoes.forEachIndexed { indice, texto ->
-                DropdownMenuItem(
-                    text = { Text(texto) },
-                    onClick = {
-                        aberto = false
-                        onEscolher(indice)
-                    }
-                )
+
+        BotaoPrincipal(
+            texto = "Salvar pedido",
+            habilitado = itens.isNotEmpty() && (cliente != null || nome.isNotBlank()),
+            onClick = {
+                onSalvar(NovoPedidoDados(cliente?.id, nome.trim(), telefone.trim(), salvarCliente, dataMillis, observacao.trim(), itens))
             }
-        }
+        )
+    }
+
+    if (mostrarCalendario) {
+        val datePickerState = rememberDatePickerState(initialSelectedDateMillis = dataMillis)
+        DatePickerDialog(
+            onDismissRequest = { mostrarCalendario = false },
+            confirmButton = {
+                TextButton(onClick = {
+                    datePickerState.selectedDateMillis?.let { dataMillis = it }
+                    mostrarCalendario = false
+                }) { Text("OK") }
+            }
+        ) { DatePicker(state = datePickerState) }
     }
 }
 
 @Composable
-private fun CampoData(dataMillis: Long, onClick: () -> Unit) {
-    Row(
-        modifier = Modifier
-            .fillMaxWidth()
-            .clip(FormaCampo)
-            .background(FundoCampo)
-            .clickable(onClick = onClick)
-            .padding(start = 16.dp, top = 16.dp, bottom = 16.dp, end = 12.dp),
-        verticalAlignment = Alignment.CenterVertically
-    ) {
-        Text(
-            text = formatarDataCompleta(dataMillis),
-            color = TextoEscuro,
-            maxLines = 1,
-            modifier = Modifier.weight(1f)
-        )
-        Icon(
-            imageVector = Icons.Default.DateRange,
-            contentDescription = "Escolher data",
-            tint = TextoSecundario
-        )
-    }
-}
-
-@Composable
-private fun BotaoPrincipal(
-    texto: String,
-    onClick: () -> Unit,
-    habilitado: Boolean = true,
-    comMais: Boolean = false
-) {
-    Button(
+private fun CampoData(millis: Long, onClick: () -> Unit) {
+    Surface(
         onClick = onClick,
-        enabled = habilitado,
+        modifier = Modifier.fillMaxWidth().height(56.dp),
         shape = FormaCampo,
-        colors = ButtonDefaults.buttonColors(
-            containerColor = PrimaryPurple,
-            disabledContainerColor = PrimaryPurple.copy(alpha = 0.35f),
-            disabledContentColor = Color.White
-        ),
-        modifier = Modifier
-            .fillMaxWidth()
-            .height(54.dp)
+        color = MaterialTheme.colorScheme.surfaceVariant.copy(alpha = 0.3f)
     ) {
-        if (comMais) {
-            Icon(
-                imageVector = Icons.Default.Add,
-                contentDescription = null,
-                modifier = Modifier.padding(end = 6.dp)
+        Row(verticalAlignment = Alignment.CenterVertically, modifier = Modifier.padding(horizontal = 16.dp)) {
+            Text(
+                SimpleDateFormat("dd/MM/yyyy", Locale.getDefault()).format(Date(millis)),
+                modifier = Modifier.weight(1f),
+                color = MaterialTheme.colorScheme.onSurface
             )
+            Icon(Icons.Default.DateRange, null, tint = MaterialTheme.colorScheme.onSurfaceVariant)
         }
-        Text(text = texto, fontSize = 16.sp, fontWeight = FontWeight.SemiBold)
     }
-}
-
-private fun formatarDataCompleta(milissegundos: Long): String =
-    SimpleDateFormat("dd/MM/yyyy", Locale.forLanguageTag("pt-BR")).format(Date(milissegundos))
-
-private fun localParaUtc(localMillis: Long): Long {
-    val local = Calendar.getInstance().apply { timeInMillis = localMillis }
-    val utc = Calendar.getInstance(TimeZone.getTimeZone("UTC")).apply {
-        clear()
-        set(local.get(Calendar.YEAR), local.get(Calendar.MONTH), local.get(Calendar.DAY_OF_MONTH))
-    }
-    return utc.timeInMillis
-}
-
-private fun utcParaLocal(utcMillis: Long): Long {
-    val utc = Calendar.getInstance(TimeZone.getTimeZone("UTC")).apply { timeInMillis = utcMillis }
-    val local = Calendar.getInstance().apply {
-        clear()
-        set(utc.get(Calendar.YEAR), utc.get(Calendar.MONTH), utc.get(Calendar.DAY_OF_MONTH), 12, 0)
-    }
-    return local.timeInMillis
 }

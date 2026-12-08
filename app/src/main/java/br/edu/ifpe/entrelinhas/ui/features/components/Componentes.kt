@@ -18,7 +18,6 @@ import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.composed
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.text.font.FontWeight
@@ -54,11 +53,12 @@ fun TituloComBotao(titulo: String, botao: String, onClick: () -> Unit) {
     }
 }
 
-// Cartão que se adapta ao tema (RF01/RF02)
-fun Modifier.cartao(raio: Dp): Modifier = composed {
+// Cartão que se adapta ao tema
+@Composable
+fun Modifier.cartao(raio: Dp): Modifier {
     val forma = RoundedCornerShape(raio)
-    this
+    return this
         .clip(forma)
-        .background(MaterialTheme.colorScheme.surface.copy(alpha = 0.8f))
-        .border(1.dp, MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.5f), forma)
+        .background(MaterialTheme.colorScheme.surface.copy(alpha = 0.7f))
+        .border(1.dp, MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.2f), forma)
 }
