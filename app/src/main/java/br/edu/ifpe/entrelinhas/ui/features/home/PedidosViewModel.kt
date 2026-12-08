@@ -230,7 +230,7 @@ class PedidosViewModel(application: Application) : AndroidViewModel(application)
                             banco.clienteDao().inserir(
                                 Cliente(
                                     nome = dados.nome,
-                                    telefone = dados.telefone
+                                    telefone = dados.telefone?.takeIf { it.isNotBlank() }
                                 )
                             )
                         } else {
@@ -241,15 +241,29 @@ class PedidosViewModel(application: Application) : AndroidViewModel(application)
                         it.quantidade * it.precoUnitario
                     }
 
-                    // Se o cliente já existia, buscamos o telefone dele para salvar no pedido também
-                    val telefoneFinal = dados.telefone ?: clienteId?.let { 
-                        banco.clienteDao().buscarPorId(it)?.telefone 
+                    val telefoneFinal = dados.telefone?.takeIf { it.isNotBlank() }
+                        ?: clienteId?.let { banco.clienteDao().buscarPorId(it)?.telefone }
+
+                    val nomeFinal = dados.nome.ifBlank {
+                        clienteId?.let { banco.clienteDao().buscarPorId(it)?.nome } ?: ""
+                    }
+
+                    if (clienteId != null) {
+                        val clienteExistente = banco.clienteDao().buscarPorId(clienteId)
+                        if (clienteExistente != null && (clienteExistente.telefone != telefoneFinal || clienteExistente.nome != nomeFinal)) {
+                            banco.clienteDao().atualizar(
+                                clienteExistente.copy(
+                                    nome = nomeFinal,
+                                    telefone = telefoneFinal
+                                )
+                            )
+                        }
                     }
 
                     val pedidoId = banco.pedidoDao().inserir(
                         Pedido(
                             clienteId = clienteId,
-                            nomeCliente = dados.nome,
+                            nomeCliente = nomeFinal,
                             telefone = telefoneFinal,
                             data = dados.dataMillis,
                             observacao = dados.observacao,

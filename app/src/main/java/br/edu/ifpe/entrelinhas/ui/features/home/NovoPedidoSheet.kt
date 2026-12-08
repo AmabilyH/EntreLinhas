@@ -86,26 +86,39 @@ fun NovoPedidoSheet(
                 escolhido = cliente?.nome ?: "Cliente novo",
                 dica = "Cliente novo",
                 opcoes = listOf("Cliente novo") + clientes.map { it.nome },
-                onEscolher = { indice -> cliente = if (indice == 0) null else clientes[indice - 1] }
+                onEscolher = { indice ->
+                    if (indice == 0) {
+                        cliente = null
+                        nome = ""
+                        telefone = ""
+                    } else {
+                        val c = clientes[indice - 1]
+                        cliente = c
+                        nome = c.nome
+                        telefone = c.telefone ?: ""
+                    }
+                }
             )
         }
 
         if (cliente == null) {
             Campo(valor = nome, onMudou = { nome = it }, dica = "Nome de quem pediu")
-            Row(horizontalArrangement = Arrangement.spacedBy(12.dp)) {
-                Bloco("Telefone", Modifier.weight(1f)) {
-                    Campo(valor = telefone, onMudou = { telefone = it }, dica = "(00) 0 0000-0000", teclado = KeyboardType.Phone)
-                }
-                Bloco("Data", Modifier.weight(1f)) {
-                    CampoData(dataMillis) { mostrarCalendario = true }
-                }
+        }
+
+        Row(horizontalArrangement = Arrangement.spacedBy(12.dp)) {
+            Bloco("Telefone", Modifier.weight(1f)) {
+                Campo(valor = telefone, onMudou = { telefone = it }, dica = "(00) 0 0000-0000", teclado = KeyboardType.Phone)
             }
+            Bloco("Data", Modifier.weight(1f)) {
+                CampoData(dataMillis) { mostrarCalendario = true }
+            }
+        }
+
+        if (cliente == null) {
             Row(verticalAlignment = Alignment.CenterVertically) {
                 Checkbox(checked = salvarCliente, onCheckedChange = { salvarCliente = it })
                 Text("Salvar cliente", fontSize = 13.sp, color = MaterialTheme.colorScheme.onSurfaceVariant)
             }
-        } else {
-            Bloco("Data") { CampoData(dataMillis) { mostrarCalendario = true } }
         }
 
         GrupoFormulario {
