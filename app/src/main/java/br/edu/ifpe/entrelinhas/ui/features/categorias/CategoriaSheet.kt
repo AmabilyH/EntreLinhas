@@ -4,6 +4,7 @@ import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
+import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Switch
 import androidx.compose.material3.SwitchDefaults
 import androidx.compose.material3.Text
@@ -25,7 +26,6 @@ import br.edu.ifpe.entrelinhas.ui.features.components.BotaoPrincipal
 import br.edu.ifpe.entrelinhas.ui.features.components.Campo
 import br.edu.ifpe.entrelinhas.ui.features.components.FolhaFormulario
 import br.edu.ifpe.entrelinhas.ui.features.components.FormaCampo
-import br.edu.ifpe.entrelinhas.ui.features.components.FundoCampo
 import br.edu.ifpe.entrelinhas.ui.theme.NegativoTexto
 import br.edu.ifpe.entrelinhas.ui.theme.PrimaryPurple
 import br.edu.ifpe.entrelinhas.ui.theme.TextoEscuro
@@ -71,7 +71,7 @@ fun CategoriaSheet(
             modifier = Modifier
                 .fillMaxWidth()
                 .clip(FormaCampo)
-                .background(FundoCampo)
+                .background(MaterialTheme.colorScheme.surfaceVariant.copy(alpha = 0.4f))
                 .padding(horizontal = 16.dp, vertical = 12.dp),
             verticalAlignment = Alignment.CenterVertically
         ) {
