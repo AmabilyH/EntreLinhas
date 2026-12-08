@@ -1,9 +1,9 @@
-// FRONTEIRA: a ser escrito pelo grupo
 package br.edu.ifpe.entrelinhas.ui.features.login
 
 import androidx.compose.foundation.Image
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
@@ -26,6 +26,7 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
@@ -36,24 +37,27 @@ import androidx.compose.ui.unit.sp
 import androidx.lifecycle.viewmodel.compose.viewModel
 import br.edu.ifpe.entrelinhas.R
 import br.edu.ifpe.entrelinhas.ui.theme.FonteCaligrafica
+import br.edu.ifpe.entrelinhas.ui.theme.FonteClassica
 import br.edu.ifpe.entrelinhas.ui.theme.FundoAbertura
+import br.edu.ifpe.entrelinhas.ui.theme.FundoAberturaDark
 import br.edu.ifpe.entrelinhas.ui.theme.NegativoFundo
 import br.edu.ifpe.entrelinhas.ui.theme.NegativoTexto
 import br.edu.ifpe.entrelinhas.ui.theme.OnPrimaryWhite
 import br.edu.ifpe.entrelinhas.ui.theme.RoxoProfundo
+import coil.compose.AsyncImage
 
-// Tela de login: aparece antes da abertura, só quando não há conta logada neste aparelho.
 @Composable
 fun TelaLogin(
     onLogado: () -> Unit,
-    viewModel: LoginViewModel = viewModel()
+    viewModel: LoginViewModel = viewModel(),
+    settingsViewModel: SettingsViewModel = viewModel()
 ) {
     val logado by viewModel.logado.collectAsState()
     val carregando by viewModel.carregando.collectAsState()
     val erro by viewModel.erro.collectAsState()
+    val prefs by settingsViewModel.userPreferences.collectAsState()
     val contexto = LocalContext.current
 
-    // Quando o login dá certo, segue para a abertura
     LaunchedEffect(logado) {
         if (logado) onLogado()
     }
@@ -61,26 +65,41 @@ fun TelaLogin(
     Column(
         modifier = Modifier
             .fillMaxSize()
-            .background(FundoAbertura)
+            .background(if (prefs.useDarkTheme) FundoAberturaDark else FundoAbertura)
             .statusBarsPadding()
             .navigationBarsPadding()
             .padding(horizontal = 32.dp),
         horizontalAlignment = Alignment.CenterHorizontally,
         verticalArrangement = Arrangement.Center
     ) {
-        Image(
-            painter = painterResource(id = R.drawable.icone_entrelinhas),
-            contentDescription = stringResource(R.string.icone_descricao),
+        Box(
             modifier = Modifier
                 .size(120.dp)
                 .clip(CircleShape)
-        )
+                .background(Color.White.copy(alpha = 0.2f)),
+            contentAlignment = Alignment.Center
+        ) {
+            if (prefs.profilePhotoUri != null) {
+                AsyncImage(
+                    model = prefs.profilePhotoUri,
+                    contentDescription = null,
+                    modifier = Modifier.fillMaxSize(),
+                    contentScale = ContentScale.Crop
+                )
+            } else {
+                Image(
+                    painter = painterResource(id = R.drawable.icone_entrelinhas),
+                    contentDescription = stringResource(R.string.icone_descricao),
+                    modifier = Modifier.size(80.dp)
+                )
+            }
+        }
 
         Spacer(Modifier.height(16.dp))
 
         Text(
-            text = stringResource(R.string.app_name),
-            fontFamily = FonteCaligrafica,
+            text = prefs.appName,
+            fontFamily = if (prefs.useClassicFont) FonteClassica else FonteCaligrafica,
             fontSize = 48.sp,
             color = OnPrimaryWhite
         )

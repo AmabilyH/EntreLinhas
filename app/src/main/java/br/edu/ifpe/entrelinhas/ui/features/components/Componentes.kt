@@ -13,19 +13,19 @@ import androidx.compose.material.icons.filled.Add
 import androidx.compose.material3.Button
 import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.Icon
+import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.composed
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
-import br.edu.ifpe.entrelinhas.ui.theme.CartaoBranco
 import br.edu.ifpe.entrelinhas.ui.theme.PrimaryPurple
-import br.edu.ifpe.entrelinhas.ui.theme.TextoEscuro
 
 @Composable
 fun TituloComBotao(titulo: String, botao: String, onClick: () -> Unit) {
@@ -38,7 +38,7 @@ fun TituloComBotao(titulo: String, botao: String, onClick: () -> Unit) {
             text = titulo,
             fontSize = 24.sp,
             fontWeight = FontWeight.Bold,
-            color = TextoEscuro
+            color = MaterialTheme.colorScheme.onSurface
         )
         Button(
             onClick = onClick,
@@ -54,11 +54,11 @@ fun TituloComBotao(titulo: String, botao: String, onClick: () -> Unit) {
     }
 }
 
-// Cartão translúcido com borda branca, igual ao protótipo
-fun Modifier.cartao(raio: Dp): Modifier {
+// Cartão que se adapta ao tema (RF01/RF02)
+fun Modifier.cartao(raio: Dp): Modifier = composed {
     val forma = RoundedCornerShape(raio)
-    return this
+    this
         .clip(forma)
-        .background(CartaoBranco)
-        .border(1.dp, Color.White, forma)
+        .background(MaterialTheme.colorScheme.surface.copy(alpha = 0.8f))
+        .border(1.dp, MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.5f), forma)
 }
