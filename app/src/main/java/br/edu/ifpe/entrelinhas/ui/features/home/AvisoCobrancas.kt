@@ -1,16 +1,12 @@
 package br.edu.ifpe.entrelinhas.ui.features.home
 
 import androidx.compose.foundation.background
-import androidx.compose.foundation.layout.Arrangement
-import androidx.compose.foundation.layout.Column
-import androidx.compose.foundation.layout.Row
-import androidx.compose.foundation.layout.fillMaxWidth
-import androidx.compose.foundation.layout.padding
-import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.Warning
 import androidx.compose.material3.Icon
+import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
@@ -23,12 +19,8 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import br.edu.ifpe.entrelinhas.R
 import br.edu.ifpe.entrelinhas.data.local.entity.Pedido
-import br.edu.ifpe.entrelinhas.ui.theme.AlertaFundo
-import br.edu.ifpe.entrelinhas.ui.theme.AlertaIcone
-import br.edu.ifpe.entrelinhas.ui.theme.TextoEscuro
 import br.edu.ifpe.entrelinhas.ui.util.formatarReais
 
-// Aviso no topo da tela inicial: pedidos entregues cujo prazo de cobrança venceu.
 @Composable
 fun AvisoCobrancas(
     pedidos: List<Pedido>,
@@ -39,7 +31,7 @@ fun AvisoCobrancas(
         modifier = Modifier
             .fillMaxWidth()
             .clip(RoundedCornerShape(20.dp))
-            .background(AlertaFundo)
+            .background(MaterialTheme.colorScheme.errorContainer.copy(alpha = 0.4f))
             .padding(16.dp),
         verticalArrangement = Arrangement.spacedBy(10.dp)
     ) {
@@ -47,14 +39,14 @@ fun AvisoCobrancas(
             Icon(
                 imageVector = Icons.Default.Warning,
                 contentDescription = null,
-                tint = AlertaIcone,
+                tint = MaterialTheme.colorScheme.error,
                 modifier = Modifier.size(22.dp)
             )
             Text(
                 text = stringResource(R.string.cobranca_titulo),
                 fontSize = 16.sp,
                 fontWeight = FontWeight.Bold,
-                color = TextoEscuro,
+                color = MaterialTheme.colorScheme.onSurface,
                 modifier = Modifier.padding(start = 10.dp)
             )
         }
@@ -65,14 +57,14 @@ fun AvisoCobrancas(
                     text = "${pedido.nomeCliente} · ${formatarReais(pedido.total)}",
                     fontSize = 15.sp,
                     fontWeight = FontWeight.SemiBold,
-                    color = TextoEscuro
+                    color = MaterialTheme.colorScheme.onSurface
                 )
                 Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                     TextButton(onClick = { onPago(pedido) }) {
-                        Text(stringResource(R.string.cobranca_ja_pago))
+                        Text(stringResource(R.string.cobranca_ja_pago), color = MaterialTheme.colorScheme.primary)
                     }
                     TextButton(onClick = { onLembrarDeNovo(pedido) }) {
-                        Text(stringResource(R.string.cobranca_lembrar_de_novo))
+                        Text(stringResource(R.string.cobranca_lembrar_de_novo), color = MaterialTheme.colorScheme.onSurfaceVariant)
                     }
                 }
             }

@@ -1,23 +1,17 @@
-// FRONTEIRA: (o grupo escreve aqui o que este arquivo faz e até onde vai a responsabilidade dele)
 package br.edu.ifpe.entrelinhas.ui.navigation
 
 import androidx.annotation.DrawableRes
 import androidx.annotation.StringRes
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
-import androidx.compose.foundation.layout.Arrangement
-import androidx.compose.foundation.layout.Box
-import androidx.compose.foundation.layout.Column
-import androidx.compose.foundation.layout.Row
-import androidx.compose.foundation.layout.fillMaxSize
-import androidx.compose.foundation.layout.fillMaxWidth
-import androidx.compose.foundation.layout.navigationBarsPadding
-import androidx.compose.foundation.layout.padding
-import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.Icon
+import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.collectAsState
+import androidx.compose.runtime.getValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
@@ -29,13 +23,14 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
+import androidx.lifecycle.viewmodel.compose.viewModel
 import androidx.navigation.NavController
 import br.edu.ifpe.entrelinhas.R
+import br.edu.ifpe.entrelinhas.ui.features.login.SettingsViewModel
+import br.edu.ifpe.entrelinhas.ui.theme.FundoAberturaDark
 import br.edu.ifpe.entrelinhas.ui.theme.FundoSuave
 import br.edu.ifpe.entrelinhas.ui.theme.PrimaryPurple
-import br.edu.ifpe.entrelinhas.ui.theme.TextoSecundario
 
-// Espaço que as listas deixam no fim para a barra não cobrir o último item
 val EspacoBarraInferior: Dp = 120.dp
 
 private data class Aba(
@@ -44,17 +39,20 @@ private data class Aba(
     @DrawableRes val icone: Int
 )
 
-// Fundo suave + barra flutuante. As telas das 3 abas ficam dentro dela.
 @Composable
 fun TelaComBarra(
     rotaAtual: String,
     onNavegar: (String) -> Unit,
+    settingsViewModel: SettingsViewModel = viewModel(),
     conteudo: @Composable () -> Unit
 ) {
+    val prefs by settingsViewModel.userPreferences.collectAsState()
+    
+    // O fundo agora respeita o Tema Escuro
     Box(
         modifier = Modifier
             .fillMaxSize()
-            .background(FundoSuave)
+            .background(if (prefs.useDarkTheme) FundoAberturaDark else FundoSuave)
     ) {
         conteudo()
         BarraInferior(
@@ -86,22 +84,23 @@ fun BarraInferior(
             .shadow(
                 elevation = 12.dp,
                 shape = forma,
-                ambientColor = PrimaryPurple,
-                spotColor = PrimaryPurple
+                ambientColor = MaterialTheme.colorScheme.primary,
+                spotColor = MaterialTheme.colorScheme.primary
             )
-            .background(Color.White.copy(alpha = 0.94f))
+            // A cor da barra agora vem do esquema de cores do sistema (surface)
+            .background(MaterialTheme.colorScheme.surface.copy(alpha = 0.96f))
             .padding(8.dp),
         horizontalArrangement = Arrangement.spacedBy(8.dp)
     ) {
         abas.forEach { aba ->
             val ativa = aba.rota == rotaAtual
-            val corConteudo = if (ativa) Color.White else TextoSecundario
+            val corIcone = if (ativa) Color.White else MaterialTheme.colorScheme.onSurfaceVariant
 
             Column(
                 modifier = Modifier
                     .weight(1f)
                     .clip(RoundedCornerShape(24.dp))
-                    .background(if (ativa) PrimaryPurple else Color.Transparent)
+                    .background(if (ativa) MaterialTheme.colorScheme.primary else Color.Transparent)
                     .clickable { onNavegar(aba.rota) }
                     .padding(vertical = 10.dp),
                 horizontalAlignment = Alignment.CenterHorizontally
@@ -109,21 +108,20 @@ fun BarraInferior(
                 Icon(
                     painter = painterResource(id = aba.icone),
                     contentDescription = null,
-                    tint = corConteudo,
+                    tint = corIcone,
                     modifier = Modifier.size(24.dp)
                 )
                 Text(
                     text = stringResource(aba.rotulo),
                     fontSize = 12.sp,
                     fontWeight = if (ativa) FontWeight.Bold else FontWeight.Normal,
-                    color = corConteudo
+                    color = corIcone
                 )
             }
         }
     }
 }
 
-// Troca de aba sem empilhar telas e guardando o estado de cada uma
 fun NavController.irParaAba(rota: String) {
     navigate(rota) {
         popUpTo(NavTarget.Home.route) { saveState = true }

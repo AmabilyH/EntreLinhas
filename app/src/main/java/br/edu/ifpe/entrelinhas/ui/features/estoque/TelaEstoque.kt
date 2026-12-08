@@ -1,31 +1,14 @@
 package br.edu.ifpe.entrelinhas.ui.features.estoque
 
-import androidx.compose.foundation.layout.Arrangement
-import androidx.compose.foundation.layout.Column
-import androidx.compose.foundation.layout.PaddingValues
-import androidx.compose.foundation.layout.Row
-import androidx.compose.foundation.layout.fillMaxSize
-import androidx.compose.foundation.layout.fillMaxWidth
-import androidx.compose.foundation.layout.padding
-import androidx.compose.foundation.layout.size
-import androidx.compose.foundation.layout.statusBarsPadding
+import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.Delete
 import androidx.compose.material.icons.filled.Edit
 import androidx.compose.material.icons.filled.ShoppingCart
-import androidx.compose.material3.AlertDialog
-import androidx.compose.material3.Icon
-import androidx.compose.material3.IconButton
-import androidx.compose.material3.Text
-import androidx.compose.material3.TextButton
-import androidx.compose.runtime.Composable
-import androidx.compose.runtime.collectAsState
-import androidx.compose.runtime.getValue
-import androidx.compose.runtime.mutableStateOf
-import androidx.compose.runtime.remember
-import androidx.compose.runtime.setValue
+import androidx.compose.material3.*
+import androidx.compose.runtime.*
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
@@ -46,10 +29,6 @@ import br.edu.ifpe.entrelinhas.ui.navigation.EspacoBarraInferior
 import br.edu.ifpe.entrelinhas.ui.navigation.NavTarget
 import br.edu.ifpe.entrelinhas.ui.navigation.TelaComBarra
 import br.edu.ifpe.entrelinhas.ui.navigation.irParaAba
-import br.edu.ifpe.entrelinhas.ui.theme.NegativoTexto
-import br.edu.ifpe.entrelinhas.ui.theme.PrimaryPurple
-import br.edu.ifpe.entrelinhas.ui.theme.TextoEscuro
-import br.edu.ifpe.entrelinhas.ui.theme.TextoSecundario
 import br.edu.ifpe.entrelinhas.ui.util.formatarQuantidade
 import br.edu.ifpe.entrelinhas.ui.util.formatarReais
 
@@ -128,7 +107,7 @@ fun TelaEstoque(
                 item {
                     Text(
                         text = stringResource(R.string.erro_salvar),
-                        color = NegativoTexto,
+                        color = MaterialTheme.colorScheme.error,
                         fontSize = 14.sp
                     )
                 }
@@ -141,7 +120,7 @@ fun TelaEstoque(
                             if (materiais.isEmpty()) R.string.estoque_vazio else R.string.estoque_sem_resultado
                         ),
                         fontSize = 15.sp,
-                        color = TextoSecundario,
+                        color = MaterialTheme.colorScheme.onSurfaceVariant,
                         modifier = Modifier
                             .fillMaxWidth()
                             .cartao(28.dp)
@@ -172,6 +151,7 @@ fun TelaEstoque(
             }
         }
 
+        // Sheets e Dialogs permanecem os mesmos, mas agora usam o containerColor do tema
         if (mostrarNovo || materialParaEditar != null) {
             NovoMaterialSheet(
                 tipos = tipos,
@@ -210,7 +190,7 @@ fun TelaEstoque(
                         materialParaExcluir?.let { viewModel.excluirMaterial(it) }
                         materialParaExcluir = null
                     }) {
-                        Text(stringResource(R.string.excluir), color = Color.Red)
+                        Text(stringResource(R.string.excluir), color = MaterialTheme.colorScheme.error)
                     }
                 },
                 dismissButton = {
@@ -235,7 +215,7 @@ fun TelaEstoque(
                                 },
                                 modifier = Modifier.fillMaxWidth()
                             ) {
-                                Text(stringResource(R.string.loja_n, index + 1), color = PrimaryPurple)
+                                Text(stringResource(R.string.loja_n, index + 1))
                             }
                         }
                     }
@@ -277,14 +257,14 @@ private fun CartaoMaterial(
                 text = material.nome,
                 fontSize = 18.sp,
                 fontWeight = FontWeight.SemiBold,
-                color = TextoEscuro,
+                color = MaterialTheme.colorScheme.onSurface,
                 modifier = Modifier.weight(1f)
             )
             Text(
                 text = "${formatarQuantidade(material.quantidade)} ${material.unidade}",
                 fontSize = 18.sp,
                 fontWeight = FontWeight.SemiBold,
-                color = TextoEscuro
+                color = MaterialTheme.colorScheme.onSurface
             )
         }
         Text(
@@ -295,7 +275,7 @@ private fun CartaoMaterial(
                 material.unidade
             ),
             fontSize = 13.sp,
-            color = TextoSecundario
+            color = MaterialTheme.colorScheme.onSurfaceVariant
         )
 
         Row(
@@ -308,7 +288,7 @@ private fun CartaoMaterial(
                     onClick = onNovaCompra,
                     contentPadding = PaddingValues(horizontal = 8.dp)
                 ) {
-                    Text("+ " + stringResource(R.string.estoque_nova_compra), color = PrimaryPurple)
+                    Text("+ " + stringResource(R.string.estoque_nova_compra))
                 }
                 
                 if (links.isNotEmpty()) {
@@ -319,7 +299,7 @@ private fun CartaoMaterial(
                         Icon(
                             Icons.Default.ShoppingCart,
                             contentDescription = stringResource(R.string.estoque_carrinho),
-                            tint = PrimaryPurple,
+                            tint = MaterialTheme.colorScheme.primary,
                             modifier = Modifier.size(22.dp)
                         )
                     }
@@ -331,7 +311,7 @@ private fun CartaoMaterial(
                     Icon(
                         Icons.Default.Edit,
                         contentDescription = stringResource(R.string.editar),
-                        tint = TextoSecundario.copy(alpha = 0.6f),
+                        tint = MaterialTheme.colorScheme.onSurfaceVariant.copy(alpha = 0.6f),
                         modifier = Modifier.size(20.dp)
                     )
                 }
@@ -339,7 +319,7 @@ private fun CartaoMaterial(
                     Icon(
                         Icons.Default.Delete,
                         contentDescription = stringResource(R.string.excluir),
-                        tint = TextoSecundario.copy(alpha = 0.6f),
+                        tint = MaterialTheme.colorScheme.onSurfaceVariant.copy(alpha = 0.6f),
                         modifier = Modifier.size(20.dp)
                     )
                 }
