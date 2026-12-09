@@ -4,7 +4,7 @@
 |---|---|
 | **App** | EntreLinhas |
 | **Grupo** | |
-| **Autores** | Amabily, Analy, Fábio Matheus |
+| **Autores** | Amabily, Analy, Fabio Mateus |
 | **Versão do documento** | 1.2 |
 | **Última atualização** | 28/10/2026 |
 | **Status** | ( ) Rascunho (x) Em revisão ( ) Aprovado |
@@ -40,7 +40,7 @@
 
 **Não-objetivos (fora do escopo):**
 
-- ❌ Login, cadastro de usuário e senha (o app é de uso pessoal).
+-  Login, cadastro de usuário e senha (o app é de uso pessoal).
 - ❌ Sincronização com a nuvem e notificações push (o aviso de estoque baixo aparece só dentro do app).
 - ❌ Pagamento real (o app só marca se o pedido foi pago) e custo de mão de obra.
 
@@ -286,12 +286,12 @@ app/src/main/java/br/edu/ifpe/entrelinhas/
 | Marco | Prazo | Responsável | Status |
 |---|---|---|---|
 | M1 — Canvas + repositório | 16/09 | grupo | ✅ |
-| M2 — PRD aprovado + telas | 30/09 | grupo | ⏳ |
-| M3 — Funcionalidade base | 21/10 | Amabily | ⏳ |
-| M4 — Dados e erros tratados | 11/11 | Fábio Matheus | ⏳ |
-| M5 — Identidade + `.apk` testado | 25/11 | Analy | ⏳ |
-| M6 — `.aab` + loja + README | 02/12 | Analy e Fábio Matheus | ⏳ |
-| **Entrega e apresentação** | **10/12** | grupo | ⏳ |
+| M2 — PRD aprovado + telas | 30/09 | grupo | ✅ |
+| M3 — Funcionalidade base | 21/10 | Amabily| ✅ |
+| M4 — Dados e erros tratados | 11/11 | Fábio Mateus | ✅ |
+| M5 — Identidade + `.apk` testado | 25/11 | Analy | ✅ |
+| M6 — `.aab` + loja + README | 02/12 | Analy e Fábio Matheus | ✅ |
+| **Entrega e apresentação** | **10/12** | grupo | ✅ |
 
 ---
 
